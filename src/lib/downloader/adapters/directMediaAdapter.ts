@@ -156,6 +156,56 @@ export function buildDirectFormatOption(
   };
 }
 
+async function tryBackendAnalyze(
+  url: URL,
+  signal?: AbortSignal,
+): Promise<{
+  status: 'ready' | 'not-media' | 'error';
+  contentType?: string;
+  contentLength?: number;
+  finalUrl?: string;
+  httpStatus?: number;
+  format?: MediaFormatOption;
+} | null> {
+  try {
+    const res = await fetch(`/api/analyze?url=${encodeURIComponent(url.toString())}`, {
+      method: 'GET',
+      signal,
+    });
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    // Ignore Vite SPA fallback HTML or missing route
+    if (!ct.includes('application/json')) return null;
+    const data = (await res.json()) as {
+      status?: string;
+      contentType?: string;
+      contentLength?: number;
+      finalUrl?: string;
+      httpStatus?: number;
+      formats?: MediaFormatOption[];
+    };
+    if (data.status === 'ready' && data.formats && data.formats.length > 0) {
+      return {
+        status: 'ready',
+        contentType: data.contentType,
+        contentLength: data.contentLength,
+        finalUrl: data.finalUrl,
+        httpStatus: data.httpStatus,
+        format: data.formats[0],
+      };
+    }
+    if (data.status === 'not-media') {
+      return {
+        status: 'not-media',
+        contentType: data.contentType,
+        httpStatus: data.httpStatus,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export const DirectMediaAdapter: ProviderAdapter = {
   id: 'direct',
   name: 'Direct Media URL',
@@ -196,7 +246,48 @@ export const DirectMediaAdapter: ProviderAdapter = {
     const { probe, ok, contentDisposition } = await probeDirectUrl(url, signal);
 
     if (probe.corsBlocked) {
-      // Offer honest direct-open fallback + allow user retry attempt
+      // Attempt SSRF-hardened Cloudflare Pages backend (/api/analyze + /api/stream) when deployed
+      const backend = await tryBackendAnalyze(url, signal);
+      if (backend?.status === 'ready' && backend.format) {
+        const kind = kindFromMime(backend.contentType || '', detection.mediaKind);
+        return {
+          detection: { ...detection, mediaKind: kind },
+          capabilities,
+          status: 'ready',
+          title: backend.format.fileName,
+          summary: `Verified direct ${kind} file on ${detection.domain}. Original file is streamed via /api/stream with zero re-encoding.`,
+          formats: [backend.format],
+          nextSteps: ['Click "Download" to stream the untouched original file.'],
+          probe: {
+            httpStatus: backend.httpStatus,
+            finalUrl: backend.finalUrl,
+            contentType: backend.contentType,
+            contentLength: backend.contentLength,
+            corsBlocked: false,
+          },
+          analyzedAt: Date.now(),
+        };
+      }
+
+      if (backend?.status === 'not-media') {
+        return {
+          detection,
+          capabilities: { ...capabilities, directDownload: false },
+          status: 'not-media',
+          title: detection.domain,
+          summary: `URL returned "${backend.contentType || 'non-media'}" instead of a downloadable video, audio, or image file.`,
+          formats: [],
+          nextSteps: ['Provide a direct link pointing to the actual media file.'],
+          probe: {
+            httpStatus: backend.httpStatus,
+            contentType: backend.contentType,
+            corsBlocked: false,
+          },
+          analyzedAt: Date.now(),
+        };
+      }
+
+      // Honest direct-open fallback when running without backend functions
       const fallbackFormat = buildDirectFormatOption(url, detection, probe, null);
       return {
         detection,
@@ -204,10 +295,10 @@ export const DirectMediaAdapter: ProviderAdapter = {
         status: 'cors-blocked',
         title: fallbackFormat.fileName,
         summary:
-          'The remote server blocked browser metadata inspection via CORS headers. You can open the direct link in a new tab to save it at original quality, or try downloading anyway.',
+          'The remote server blocked browser metadata inspection via CORS headers. Open the direct link in a new tab to save it at original quality.',
         formats: [fallbackFormat],
         nextSteps: [
-          'Click "Open direct URL" to download natively through your browser without CORS limits.',
+          'Click "Open original file" to download natively through your browser without CORS limits.',
           'Once saved, drop the file into any VOID converter, compressor, or trimmer.',
         ],
         probe,
