@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { Upload, AlertCircle, FileUp } from 'lucide-react';
 import { formatBytes } from '@/lib/format';
+import { useI18n } from '@/i18n/I18nContext';
 
 interface UploadZoneProps {
   accept: string;
@@ -17,16 +18,19 @@ interface UploadZoneProps {
 export function UploadZone({
   accept,
   onFileSelect,
-  title = 'Drop your file here',
-  subtitle = 'or browse from your device',
+  title,
+  subtitle,
   formatsLabel,
   maxSizeBytes,
   error,
   disabled = false,
   compact = false,
 }: UploadZoneProps) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const effectiveTitle = title ?? t.workspace.dropTitle;
+  const effectiveSubtitle = subtitle ?? t.workspace.dropSubtitle;
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -117,21 +121,25 @@ export function UploadZone({
           </div>
 
           <h3 className="mt-5 font-[var(--font-display)] text-lg font-medium tracking-[-0.01em] text-[#F4F6F8]">
-            {dragging ? 'Release to load file' : title}
+            {dragging ? t.workspace.dropRelease : effectiveTitle}
           </h3>
-          <p className="mt-1.5 text-sm text-[#969DA8]">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-[#969DA8]">{effectiveSubtitle}</p>
 
           <div className="mt-5">
             <span className="inline-flex h-8 items-center justify-center rounded-lg border border-[#252B34] bg-[#151920] px-3 text-xs font-medium text-[#F4F6F8] transition-colors group-hover:border-[#343D4B] group-hover:bg-[#1A1F28]">
-              Select file
+              {t.workspace.selectFile}
             </span>
           </div>
 
           {(formatsLabel || maxSizeBytes) && (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#626B78]">
               {formatsLabel && <span>{formatsLabel}</span>}
-              {maxSizeBytes && <span>Local limit: {formatBytes(maxSizeBytes, 0)}</span>}
-              <span>Processed locally in browser</span>
+              {maxSizeBytes && (
+                <span>
+                  {t.workspace.localLimit}: {formatBytes(maxSizeBytes, 0)}
+                </span>
+              )}
+              <span>{t.workspace.processedLocally}</span>
             </div>
           )}
         </div>

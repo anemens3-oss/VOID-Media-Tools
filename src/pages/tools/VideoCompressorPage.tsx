@@ -67,11 +67,11 @@ export function VideoCompressorPage() {
 
     const args =
       format === 'mp4'
-        ? ['-i', inputName, ...scaleFilter, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-y', outputName]
-        : ['-i', inputName, ...scaleFilter, '-c:v', 'libvpx', '-crf', String(crf), '-b:v', crf >= 32 ? '500k' : '900k', '-c:a', 'libvorbis', '-y', outputName];
+        ? ['-i', inputName, ...scaleFilter, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-y', outputName]
+        : ['-i', inputName, ...scaleFilter, '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '6', '-crf', String(crf), '-b:v', crf >= 32 ? '600k' : '1100k', '-c:a', 'libopus', '-b:a', '96k', '-y', outputName];
 
     try {
-      const blob = await runFFmpegCommand(
+      const { blob } = await runFFmpegCommand(
         file,
         inputName,
         outputName,

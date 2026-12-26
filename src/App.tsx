@@ -31,9 +31,10 @@ import { VideoTrimmerPage } from '@/pages/tools/VideoTrimmerPage';
 import { VideoMetadataPage } from '@/pages/tools/VideoMetadataPage';
 import { VideoDownloaderPage } from '@/pages/tools/VideoDownloaderPage';
 
-// Social Media Compatibility
+// Social Media Compatibility & Import
 import { SocialHubPage } from '@/pages/social/SocialHubPage';
 import { PlatformPage } from '@/pages/social/PlatformPage';
+import { ImportMediaPage } from '@/pages/ImportMediaPage';
 
 export function App() {
   return (
@@ -54,6 +55,7 @@ export function App() {
           <Route path="/video/trimmer" element={<VideoTrimmerPage />} />
           <Route path="/video/metadata" element={<VideoMetadataPage />} />
           <Route path="/video/downloader" element={<VideoDownloaderPage />} />
+          <Route path="/import" element={<ImportMediaPage />} />
 
           {/* Audio tools */}
           <Route path="/audio/converter" element={<AudioConverterPage />} />

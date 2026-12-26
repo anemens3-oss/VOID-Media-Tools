@@ -73,11 +73,11 @@ export function VideoTrimmerPage() {
       mode === 'copy'
         ? ['-ss', startSec.toFixed(2), '-i', inputName, '-t', clipDuration.toFixed(2), '-c', 'copy', '-y', outputName]
         : outFmt === 'webm'
-          ? ['-ss', startSec.toFixed(2), '-i', inputName, '-t', clipDuration.toFixed(2), '-c:v', 'libvpx', '-b:v', '1.2M', '-c:a', 'libvorbis', '-y', outputName]
-          : ['-ss', startSec.toFixed(2), '-i', inputName, '-t', clipDuration.toFixed(2), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-y', outputName];
+          ? ['-ss', startSec.toFixed(2), '-i', inputName, '-t', clipDuration.toFixed(2), '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '1.4M', '-c:a', 'libopus', '-b:a', '96k', '-y', outputName]
+          : ['-ss', startSec.toFixed(2), '-i', inputName, '-t', clipDuration.toFixed(2), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-movflags', '+faststart', '-y', outputName];
 
     try {
-      const blob = await runFFmpegCommand(
+      const { blob } = await runFFmpegCommand(
         file,
         inputName,
         outputName,
