@@ -50,6 +50,17 @@ def parse_ytdlp_json(stdout: str) -> dict[str, Any]:
     raise ValueError("yt-dlp returned empty metadata output.")
 
 
+def _video_format_score(f: dict[str, Any]) -> tuple[int, int, int, float]:
+    """Prefer direct HTTPS DASH streams with real filesizes and H.264 over untested m3u8 manifests."""
+    proto = (f.get("protocol") or "").lower()
+    is_https = 1 if proto == "https" else 0
+    vcodec = (f.get("vcodec") or "").lower()
+    is_h264 = 1 if vcodec.startswith("avc") else 0
+    has_size = 1 if (f.get("filesize") or f.get("filesize_approx")) else 0
+    tbr = float(f.get("tbr") or 0)
+    return (is_https, is_h264, has_size, tbr)
+
+
 def extract_formats(info: dict[str, Any]) -> list[dict[str, Any]]:
     """Build genuine format options from yt-dlp metadata — never hardcode resolutions."""
     raw_formats = info.get("formats") or []
@@ -60,14 +71,17 @@ def extract_formats(info: dict[str, Any]) -> list[dict[str, Any]]:
         vcodec = f.get("vcodec") or "none"
         acodec = f.get("acodec") or "none"
         height = f.get("height")
+        proto = (f.get("protocol") or "").lower()
         size = f.get("filesize") or f.get("filesize_approx")
 
         if vcodec != "none" and height:
-            tbr = f.get("tbr") or 0
+            # Skip storyboard/image manifests
+            if proto == "mhtml":
+                continue
             existing = best_video_by_height.get(height)
-            if not existing or tbr > (existing.get("tbr") or 0):
+            if not existing or _video_format_score(f) > _video_format_score(existing):
                 best_video_by_height[height] = f
-        elif vcodec == "none" and acodec != "none":
+        elif vcodec == "none" and acodec != "none" and proto == "https":
             audio_options.append({
                 "id": f.get("format_id"),
                 "kind": "audio",
@@ -291,9 +305,9 @@ class JobManager:
                 else:
                     cmd += ["-x", "--audio-format", job.audio_format.lower()]
             elif job.format_id:
-                cmd += ["-f", f"{job.format_id}+bestaudio/{job.format_id}/best", "--merge-output-format", "mp4"]
+                cmd += ["-f", f"{job.format_id}+bestaudio[ext=m4a]/{job.format_id}+bestaudio/{job.format_id}/best", "--merge-output-format", "mp4"]
             else:
-                cmd += ["-f", "bestvideo+bestaudio/best", "--merge-output-format", "mp4"]
+                cmd += ["-f", "bestvideo[protocol=https]+bestaudio[protocol=https]/bestvideo+bestaudio/best", "--merge-output-format", "mp4"]
 
             cmd.append(job.url)
             job.status = "downloading"
