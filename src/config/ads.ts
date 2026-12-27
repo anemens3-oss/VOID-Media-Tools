@@ -11,24 +11,29 @@
 
 const env = import.meta.env as Record<string, string | undefined>;
 
-export const YANDEX_ADS_ENABLED: boolean = env.VITE_YANDEX_ADS_ENABLED === 'true';
+/**
+ * Глобальный флаг ручных блоков РСЯ.
+ * По умолчанию включён для реального блока `R-A-20754527-1`;
+ * можно выключить через `VITE_YANDEX_ADS_ENABLED=false`.
+ */
+export const YANDEX_ADS_ENABLED: boolean = env.VITE_YANDEX_ADS_ENABLED !== 'false';
 
 /**
  * Автоматическая рекламная расстановка РСЯ (`ap-loader.js`).
- * Используется совместно с единственным загрузчиком `context.js`.
- * Отключается при необходимости через `VITE_YANDEX_AUTO_PLACEMENT_ENABLED=false`.
+ * По умолчанию ВЫКЛЮЧЕНА при активном ручном блоке `R-A-20754527-1`,
+ * чтобы избежать дублирования рекламы. Включается через `VITE_YANDEX_AUTO_PLACEMENT_ENABLED=true`.
  */
 export const YANDEX_AUTO_PLACEMENT_ID: string = (env.VITE_YANDEX_AUTO_PLACEMENT_ID ?? '20754527').trim();
-export const YANDEX_AUTO_PLACEMENT_ENABLED: boolean = env.VITE_YANDEX_AUTO_PLACEMENT_ENABLED !== 'false';
+export const YANDEX_AUTO_PLACEMENT_ENABLED: boolean = env.VITE_YANDEX_AUTO_PLACEMENT_ENABLED === 'true';
 
 /** Идентификатор площадки / клиента в РСЯ (необязательно для context.js, справочно) */
 export const YANDEX_ADS_CLIENT_ID: string = (env.VITE_YANDEX_ADS_CLIENT_ID ?? '').trim();
 
-/** Главная страница — блок между основными секциями (например: "R-A-123456-1") */
-export const YANDEX_ADS_HOME_BLOCK_ID: string = (env.VITE_YANDEX_ADS_HOME_BLOCK_ID ?? '').trim();
+/** Главная страница — официальный блок РСЯ `R-A-20754527-1` между основными секциями */
+export const YANDEX_ADS_HOME_BLOCK_ID: string = (env.VITE_YANDEX_ADS_HOME_BLOCK_ID ?? 'R-A-20754527-1').trim();
 
-/** Страницы локальных инструментов — блок под основным интерфейсом */
-export const YANDEX_ADS_TOOL_BLOCK_ID: string = (env.VITE_YANDEX_ADS_TOOL_BLOCK_ID ?? '').trim();
+/** Страницы локальных инструментов — официальный блок РСЯ `R-A-20754527-1` под интерфейсом */
+export const YANDEX_ADS_TOOL_BLOCK_ID: string = (env.VITE_YANDEX_ADS_TOOL_BLOCK_ID ?? 'R-A-20754527-1').trim();
 
 /** Загрузчик медиа — блок ПОСЛЕ результата анализа ссылки */
 export const YANDEX_ADS_ANALYSIS_BLOCK_ID: string = (env.VITE_YANDEX_ADS_ANALYSIS_BLOCK_ID ?? '').trim();

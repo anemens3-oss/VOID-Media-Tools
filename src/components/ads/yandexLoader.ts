@@ -12,6 +12,7 @@ interface YaRenderOptions {
   type?: 'fullscreen';
   platform?: 'desktop' | 'touch';
   darkTheme?: boolean;
+  onRender?: (data: unknown) => void;
   onClose?: () => void;
   onError?: (err: unknown) => void;
 }
