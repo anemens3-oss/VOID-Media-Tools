@@ -41,6 +41,13 @@ def detect_binary(name: str) -> str | None:
     return shutil.which(name)
 
 
+def _js_runtime_args() -> list[str]:
+    """Use Node.js when available (official yt-dlp JS runtime option)."""
+    if detect_binary("node"):
+        return ["--js-runtimes", "node"]
+    return []
+
+
 def parse_ytdlp_json(stdout: str) -> dict[str, Any]:
     """Return the first valid JSON object printed by yt-dlp."""
     for line in stdout.splitlines():
@@ -163,7 +170,7 @@ def analyze_url(url: str) -> dict[str, Any]:
     if not ytdlp_bin:
         raise RuntimeError("yt-dlp is not installed on the backend server.")
 
-    cmd = [ytdlp_bin, "--no-playlist", "--no-warnings", "-j", url]
+    cmd = [ytdlp_bin, "--no-playlist", "--no-warnings", *_js_runtime_args(), "-j", url]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=ANALYZE_TIMEOUT)
     if res.returncode != 0:
         err = (res.stderr or "").strip().splitlines()
@@ -294,6 +301,7 @@ class JobManager:
                 "--newline",
                 "--max-filesize",
                 str(MAX_FILESIZE_BYTES),
+                *_js_runtime_args(),
                 "-o",
                 out_tpl,
             ]
