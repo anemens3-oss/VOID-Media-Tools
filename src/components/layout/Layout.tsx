@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { YANDEX_ADS_FOOTER_BLOCK_ID } from '@/config/ads';
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -14,6 +16,9 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="relative flex min-h-screen flex-col bg-[#08090B] text-[#F4F6F8]">
       <Header />
       <main className="flex-1">{children}</main>
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 pb-8">
+        <YandexAdBlock blockId={YANDEX_ADS_FOOTER_BLOCK_ID} minHeight={90} mandatory />
+      </div>
       <Footer />
     </div>
   );

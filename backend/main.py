@@ -22,6 +22,8 @@ from pydantic import BaseModel, Field
 
 from .security import RateLimiter, URLRejected, validate_public_url
 from .service import JobManager, analyze_url, detect_binary
+from .upscaler import is_ai_upscale_available
+from .video_upscaler import is_ai_video_upscale_available
 
 ALLOWED_ORIGINS = [
     o.strip()
@@ -65,6 +67,8 @@ def health():
         "ytdlp": detect_binary("yt-dlp") is not None,
         "ffmpeg": detect_binary("ffmpeg") is not None,
         "ffprobe": detect_binary("ffprobe") is not None,
+        "aiUpscale": is_ai_upscale_available(),
+        "aiVideoUpscale": is_ai_video_upscale_available(),
         "activeJobs": jobs.active_count(),
     }
 

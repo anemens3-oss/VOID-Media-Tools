@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Cpu, Globe, Lock, Sparkles } from 'lucide-react';
 import { useSeo } from '@/lib/seo';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { YANDEX_ADS_INFO_BLOCK_ID } from '@/config/ads';
 
 export function AboutPage() {
   useSeo({
@@ -70,6 +72,8 @@ export function AboutPage() {
           Read Privacy Policy
         </Link>
       </div>
+
+      <YandexAdBlock blockId={YANDEX_ADS_INFO_BLOCK_ID} minHeight={90} />
     </div>
   );
 }

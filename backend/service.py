@@ -25,6 +25,16 @@ from typing import Any
 from urllib.parse import urlparse
 
 from .security import sanitize_filename
+from .upscaler import (
+    build_image_resolution_options,
+    downscale_image_file,
+    get_image_dimensions_from_bytes,
+    upscale_image_ai,
+)
+from .video_upscaler import (
+    build_pinterest_video_options,
+    upscale_video_ai,
+)
 
 WORK_ROOT = os.environ.get("VOID_WORK_DIR", os.path.join(os.path.dirname(__file__), "tmp_jobs"))
 MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("VOID_MAX_JOBS", "2")))
@@ -234,6 +244,21 @@ def _fetch_pinterest_image_pin(url: str) -> dict[str, Any] | None:
     except Exception:
         pass
 
+    orig_w: int | None = None
+    orig_h: int | None = None
+    try:
+        # Download up to 15 MB to inspect real pixel dimensions accurately
+        if size is None or size <= 15 * 1024 * 1024:
+            img_req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(img_req, timeout=15) as iresp:
+                img_bytes = iresp.read(15 * 1024 * 1024)
+                if img_bytes:
+                    orig_w, orig_h = get_image_dimensions_from_bytes(img_bytes)
+                    if size is None:
+                        size = len(img_bytes)
+    except Exception:
+        pass
+
     title = og_title.group(1).strip() if og_title else "Pinterest изображение"
     return {
         "title": title,
@@ -242,24 +267,14 @@ def _fetch_pinterest_image_pin(url: str) -> dict[str, Any] | None:
         "uploader": "Pinterest",
         "extractor": "Pinterest",
         "webpageUrl": url,
-        "formats": [
-            {
-                "id": f"pin-image:{img_url}",
-                "kind": "image",
-                "qualityLabel": "Оригинал (изображение)",
-                "container": ext.upper(),
-                "mimeType": mime,
-                "resolution": None,
-                "fps": None,
-                "videoCodec": None,
-                "audioCodec": None,
-                "estimatedSizeBytes": size,
-                "hasAudio": False,
-                "hasVideo": False,
-                "requiresMuxing": False,
-                "isOriginal": True,
-            }
-        ],
+        "formats": build_image_resolution_options(
+            img_url=img_url,
+            ext=ext,
+            mime=mime,
+            orig_w=orig_w,
+            orig_h=orig_h,
+            orig_size=size,
+        ),
     }
 
 
@@ -313,7 +328,27 @@ def analyze_url(url: str) -> dict[str, Any]:
         raise ValueError(err_lines[-1] if err_lines else "Не удалось получить информацию о ссылке.")
 
     info = parse_ytdlp_json(res.stdout)
-    formats = _mp3_bitrate_options(info.get("duration")) if is_ym else extract_formats(info)
+    if is_ym:
+        formats = _mp3_bitrate_options(info.get("duration"))
+    elif is_pin:
+        raw_fmts = extract_formats(info)
+        best_vid = next((f for f in raw_fmts if f["kind"] == "video"), None)
+        if best_vid and best_vid.get("resolution"):
+            rw, rh = (int(x) for x in str(best_vid["resolution"]).split("×"))
+            formats = build_pinterest_video_options(
+                format_id=str(best_vid["id"]),
+                orig_w=rw,
+                orig_h=rh,
+                fps=best_vid.get("fps"),
+                duration=info.get("duration"),
+                vcodec=best_vid.get("videoCodec"),
+                acodec=best_vid.get("audioCodec"),
+                orig_size=best_vid.get("estimatedSizeBytes"),
+            )
+        else:
+            formats = raw_fmts
+    else:
+        formats = extract_formats(info)
     return {
         "title": info.get("title") or "Untitled media",
         "thumbnail": info.get("thumbnail"),
@@ -441,30 +476,176 @@ class JobManager:
             if job.cancel_event.is_set():
                 return
 
-            # Direct Pinterest image download (original file, zero re-encoding)
-            if job.format_id and job.format_id.startswith("pin-image:"):
-                img_url = job.format_id[len("pin-image:"):]
+            # Pinterest image download: original, clean downscale, or real AI Upscale (Real-ESRGAN)
+            if job.format_id and (
+                job.format_id.startswith("pin-image:")
+                or job.format_id.startswith("pin-resize:")
+                or job.format_id.startswith("pin-ai:")
+            ):
+                mode = "original"
+                target_w = 0
+                target_h = 0
+                img_url = ""
+                if job.format_id.startswith("pin-image:"):
+                    mode = "original"
+                    img_url = job.format_id[len("pin-image:"):]
+                elif job.format_id.startswith("pin-resize:"):
+                    mode = "resize"
+                    rest = job.format_id[len("pin-resize:"):]
+                    dims_part, img_url = rest.split(":", 1)
+                    target_w, target_h = (int(x) for x in dims_part.lower().split("x"))
+                else:
+                    mode = "ai"
+                    rest = job.format_id[len("pin-ai:"):]
+                    dims_part, img_url = rest.split(":", 1)
+                    target_w, target_h = (int(x) for x in dims_part.lower().split("x"))
+
                 try:
-                    job.status = "downloading"
-                    job.stage = "Загрузка изображения"
                     ext = os.path.splitext(urlparse(img_url).path)[1] or ".jpg"
+                    orig_path = os.path.join(job.work_dir, f"source{ext}")
                     out_path = os.path.join(job.work_dir, f"output{ext}")
+
+                    job.status = "downloading"
+                    job.progress = 10.0
+                    job.stage = "Скачивание оригинала"
                     req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-                    with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as fh:
+                    with urllib.request.urlopen(req, timeout=30) as resp, open(orig_path, "wb") as fh:
                         shutil.copyfileobj(resp, fh)
-                    if os.path.getsize(out_path) == 0:
+                    if os.path.getsize(orig_path) == 0:
                         raise RuntimeError("Скачанный файл пуст.")
+
+                    if mode == "original":
+                        shutil.move(orig_path, out_path)
+                        suffix = ""
+                    elif mode == "resize":
+                        job.status = "merging"
+                        job.progress = 60.0
+                        job.stage = "Сохранение готового файла"
+                        fw, fh_px = downscale_image_file(orig_path, out_path, target_w, target_h, ext)
+                        suffix = f"_{fw}x{fh_px}"
+                    else:
+                        job.status = "merging"
+                        job.progress = 20.0
+
+                        def _on_ai_progress(pct: float, stage: str) -> None:
+                            job.progress = pct
+                            job.stage = stage
+
+                        def _set_ai_proc(p: subprocess.Popen[str] | None) -> None:
+                            job.proc = p
+
+                        fw, fh_px, _engine = upscale_image_ai(
+                            orig_path,
+                            out_path,
+                            target_w,
+                            target_h,
+                            ext,
+                            job.work_dir,
+                            on_progress=_on_ai_progress,
+                            cancel_event=job.cancel_event,
+                            set_proc=_set_ai_proc,
+                        )
+                        suffix = f"_AI_{fw}x{fh_px}"
+
                     job.file_path = out_path
                     job.file_size = os.path.getsize(out_path)
-                    job.file_name = f"{sanitize_filename(job.title)}{ext}"
+                    job.file_name = f"{sanitize_filename(job.title)}{suffix}{ext}"
                     job.progress = 100.0
                     job.status = "completed"
                     job.stage = "Готово"
                     job.finished_at = time.time()
                 except Exception as exc:
-                    job.status = "error"
-                    job.error = f"Не удалось скачать оригинальное изображение: {exc}"
+                    if not job.cancel_event.is_set():
+                        job.status = "error"
+                        job.error = str(exc) if mode == "ai" else f"Не удалось обработать изображение: {exc}"
+                        job.finished_at = time.time()
+                return
+
+            # Pinterest AI Video Upscaling (download original -> batch Real-ESRGAN -> FFmpeg assemble + audio restore)
+            if job.format_id and job.format_id.startswith("pin-vid-ai:"):
+                rest = job.format_id[len("pin-vid-ai:"):]
+                dims_part, raw_fmt_id = rest.split(":", 1)
+                target_w, target_h = (int(x) for x in dims_part.lower().split("x"))
+                src_path = os.path.join(job.work_dir, "source.mp4")
+                out_path = os.path.join(job.work_dir, "output.mp4")
+                try:
+                    job.status = "downloading"
+                    job.progress = 5.0
+                    job.stage = "Скачивание оригинала"
+                    dl_cmd = [
+                        ytdlp_bin,
+                        "--no-playlist",
+                        "--newline",
+                        "--max-filesize",
+                        str(MAX_FILESIZE_BYTES),
+                        *_js_runtime_args(),
+                        "-f",
+                        f"{raw_fmt_id}+bestaudio[ext=m4a]/{raw_fmt_id}+bestaudio/{raw_fmt_id}/best",
+                        "--merge-output-format",
+                        "mp4",
+                        "-o",
+                        src_path,
+                        job.url,
+                    ]
+                    p_dl = subprocess.Popen(
+                        dl_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+                    )
+                    job.proc = p_dl
+                    assert p_dl.stdout is not None
+                    last_dl_line = ""
+                    for line in p_dl.stdout:
+                        if job.cancel_event.is_set():
+                            p_dl.terminate()
+                            return
+                        line = line.strip()
+                        if not line:
+                            continue
+                        last_dl_line = line
+                        m = PROGRESS_RE.search(line)
+                        if m:
+                            pct = float(m.group(1))
+                            job.progress = 5.0 + (pct * 0.10)  # 5% -> 15%
+                            job.stage = f"Скачивание оригинала · {int(round(pct))}%"
+                    rc_dl = p_dl.wait(timeout=DOWNLOAD_TIMEOUT)
+                    job.proc = None
+                    if job.cancel_event.is_set():
+                        return
+                    if rc_dl != 0 or not os.path.isfile(src_path) or os.path.getsize(src_path) == 0:
+                        raise RuntimeError(last_dl_line or "Не удалось скачать оригинальное видео Pinterest.")
+
+                    job.status = "merging"
+                    job.progress = 16.0
+
+                    def _on_vid_progress(pct: float, stage: str) -> None:
+                        job.progress = pct
+                        job.stage = stage
+
+                    def _set_vid_proc(p: subprocess.Popen[str] | None) -> None:
+                        job.proc = p
+
+                    meta = upscale_video_ai(
+                        src_path,
+                        out_path,
+                        target_w,
+                        target_h,
+                        job.work_dir,
+                        on_progress=_on_vid_progress,
+                        cancel_event=job.cancel_event,
+                        set_proc=_set_vid_proc,
+                    )
+                    fw, fh_px = meta["width"], meta["height"]
+                    job.file_path = out_path
+                    job.file_size = os.path.getsize(out_path)
+                    job.file_name = f"{sanitize_filename(job.title)}_AI_{fw}x{fh_px}.mp4"
+                    job.progress = 100.0
+                    job.status = "completed"
+                    job.stage = "Готово"
                     job.finished_at = time.time()
+                except Exception as exc:
+                    if not job.cancel_event.is_set():
+                        job.status = "error"
+                        job.error = str(exc)
+                        job.finished_at = time.time()
                 return
 
             out_tpl = os.path.join(job.work_dir, "output.%(ext)s")

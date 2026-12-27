@@ -45,6 +45,8 @@ export interface MediaFormatOption {
   hasVideo: boolean;
   requiresMuxing: boolean;
   isOriginal: boolean;
+  upscaleMode?: 'original' | 'available' | 'ai-upscale' | 'ai-unavailable';
+  estimatedSeconds?: number;
   url: string;
   fileName: string;
 }

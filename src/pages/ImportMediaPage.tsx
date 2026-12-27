@@ -38,6 +38,9 @@ import { formatBytes } from '@/lib/format';
 import { triggerBlobDownload } from '@/lib/files';
 import { useI18n } from '@/i18n/I18nContext';
 import { useSeo } from '@/lib/seo';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { triggerPostDownloadAd } from '@/components/ads/PostDownloadAdOverlay';
+import { YANDEX_ADS_ANALYSIS_BLOCK_ID } from '@/config/ads';
 
 export function ImportMediaPage({
   embedded = false,
@@ -152,6 +155,8 @@ export function ImportMediaPage({
           hasVideo: f.hasVideo,
           requiresMuxing: f.requiresMuxing,
           isOriginal: f.isOriginal,
+          upscaleMode: f.upscaleMode,
+          estimatedSeconds: f.estimatedSeconds ?? undefined,
           url: target,
           fileName: `${bRes.title}.${f.container.toLowerCase()}`,
         }));
@@ -245,7 +250,12 @@ export function ImportMediaPage({
     if (format.id.startsWith('backend:')) {
       const rawFormatId = format.id.replace(/^backend:/, '');
       const isMp3Option = rawFormatId.startsWith('mp3-');
-      const isPinImage = rawFormatId.startsWith('pin-image:');
+      const isPinAiVideoOption = rawFormatId.startsWith('pin-vid-ai:');
+      const isPinImageOption =
+        rawFormatId.startsWith('pin-image:') ||
+        rawFormatId.startsWith('pin-resize:') ||
+        rawFormatId.startsWith('pin-ai:');
+      const isPinAnyAiOption = isPinImageOption || isPinAiVideoOption;
       const parsedBitrate = isMp3Option ? Number(rawFormatId.split('-')[1]) : NaN;
       const validBitrate =
         parsedBitrate === 128 || parsedBitrate === 192 || parsedBitrate === 256 || parsedBitrate === 320
@@ -255,7 +265,7 @@ export function ImportMediaPage({
         const job = await backendStartDownload({
           url: format.url,
           formatId: rawFormatId,
-          audioFormat: isPinImage
+          audioFormat: isPinImageOption
             ? undefined
             : isMp3Option
               ? 'mp3'
@@ -277,7 +287,8 @@ export function ImportMediaPage({
               percent: latest.progress,
               speedBps: 0,
               remainingBytes: 0,
-              indeterminate: latest.status === 'queued' || latest.status === 'merging',
+              indeterminate:
+                latest.status === 'queued' || (latest.status === 'merging' && !isPinAnyAiOption),
             });
 
             if (latest.status === 'completed') {
@@ -291,6 +302,8 @@ export function ImportMediaPage({
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
+              // Полноэкранная реклама строго ПОСЛЕ успешного завершения скачивания
+              window.setTimeout(() => triggerPostDownloadAd(), 600);
             } else if (latest.status === 'error' || latest.status === 'cancelled') {
               if (jobPollRef.current) window.clearInterval(jobPollRef.current);
               jobPollRef.current = null;
@@ -336,6 +349,7 @@ export function ImportMediaPage({
         kind,
         format,
       });
+      window.setTimeout(() => triggerPostDownloadAd(), 600);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError(lang === 'ru' ? 'Загрузка отменена.' : 'Download cancelled.');
@@ -555,7 +569,7 @@ export function ImportMediaPage({
           <div className="flex items-start gap-4 border-b border-[#1E242E] p-4 sm:p-5">
             {analysis.previewUrl &&
               (analysis.detection.mediaKind === 'image' ||
-                analysis.formats.some((f) => f.id.startsWith('backend:pin-image:') || f.id.startsWith('backend:mp3-'))) && (
+                analysis.formats.some((f) => f.upscaleMode || f.id.startsWith('backend:pin-image:') || f.id.startsWith('backend:mp3-'))) && (
               <img
                 src={analysis.previewUrl}
                 alt={analysis.title}
@@ -588,24 +602,59 @@ export function ImportMediaPage({
           </div>
 
           {/* AVAILABLE DOWNLOAD OPTIONS TABLE (only genuine options) */}
-          {analysis.status === 'ready' && analysis.formats.length > 0 && (
+          {analysis.status === 'ready' && analysis.formats.length > 0 && (() => {
+            const hasUpscaleModes = analysis.formats.some((f) => Boolean(f.upscaleMode));
+            const isVideoUpscaleTable = hasUpscaleModes && analysis.formats.some((f) => f.hasVideo);
+            const hasAiOptions = analysis.formats.some((f) => f.upscaleMode === 'ai-upscale');
+            const showEtaCol = isVideoUpscaleTable && analysis.formats.some((f) => typeof f.estimatedSeconds === 'number');
+            return (
             <div className="p-4 sm:p-5 space-y-3">
               <p className="font-[var(--font-mono)] text-[10.5px] uppercase tracking-wider text-[#626B78]">
-                {lang === 'ru' ? 'Доступные варианты загрузки' : 'Available download options'}
+                {hasUpscaleModes
+                  ? isVideoUpscaleTable
+                    ? lang === 'ru'
+                      ? 'Качество видео'
+                      : 'Video quality'
+                    : lang === 'ru'
+                      ? 'Качество изображения'
+                      : 'Image quality'
+                  : lang === 'ru'
+                    ? 'Доступные варианты загрузки'
+                    : 'Available download options'}
               </p>
               <div className="overflow-x-auto rounded-lg border border-[#1E242E]">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#1E242E] bg-[#0B0D10] text-[11px] uppercase tracking-wider text-[#626B78]">
                     <tr>
                       <th className="px-3.5 py-2.5 font-medium">{lang === 'ru' ? 'Качество' : 'Quality'}</th>
+                      {hasUpscaleModes && (
+                        <th className="px-3.5 py-2.5 font-medium">{lang === 'ru' ? 'Статус' : 'Status'}</th>
+                      )}
+                      {isVideoUpscaleTable && (
+                        <th className="px-3.5 py-2.5 font-medium">FPS</th>
+                      )}
                       <th className="px-3.5 py-2.5 font-medium">{lang === 'ru' ? 'Формат' : 'Format'}</th>
+                      {showEtaCol && (
+                        <th className="px-3.5 py-2.5 font-medium">{lang === 'ru' ? 'Время' : 'ETA'}</th>
+                      )}
                       <th className="px-3.5 py-2.5 font-medium">{lang === 'ru' ? 'Размер' : 'Size'}</th>
                       <th className="px-3.5 py-2.5 text-right font-medium" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1A1E26]">
-                    {analysis.formats.map((fmt) => (
-                      <tr key={fmt.id} className="hover:bg-[#14171D]/70 transition-colors">
+                    {analysis.formats.map((fmt) => {
+                      const statusBadge =
+                        fmt.upscaleMode === 'original'
+                          ? { label: lang === 'ru' ? 'Оригинал' : 'Original', cls: 'text-[#6EE7B7] border-[#1F3A31] bg-[#0E1E19]' }
+                          : fmt.upscaleMode === 'available'
+                            ? { label: lang === 'ru' ? 'Доступно' : 'Available', cls: 'text-[#C8D0DB] border-[#252B34] bg-[#151920]' }
+                            : fmt.upscaleMode === 'ai-upscale'
+                              ? { label: lang === 'ru' ? 'AI-улучшение' : 'AI upscale', cls: 'text-[#7AB0FF] border-[#1F3558] bg-[#0F1B2E]' }
+                              : fmt.upscaleMode === 'ai-unavailable'
+                                ? { label: lang === 'ru' ? 'AI недоступен' : 'AI unavailable', cls: 'text-[#FCA5A5] border-[#3E1D22] bg-[#180E10]' }
+                                : null;
+                      return (
+                      <tr key={`${fmt.id}:${fmt.qualityLabel}`} className="hover:bg-[#14171D]/70 transition-colors">
                         <td className="px-3.5 py-3">
                           <span className="font-medium text-[#F4F6F8]">{fmt.qualityLabel}</span>
                           {fmt.resolution && (
@@ -614,9 +663,32 @@ export function ImportMediaPage({
                             </span>
                           )}
                         </td>
+                        {hasUpscaleModes && (
+                          <td className="px-3.5 py-3">
+                            {statusBadge && (
+                              <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusBadge.cls}`}>
+                                {statusBadge.label}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                        {isVideoUpscaleTable && (
+                          <td className="px-3.5 py-3 font-[var(--font-mono)] text-xs text-[#969DA8]">
+                            {fmt.fps ? `${fmt.fps}` : '—'}
+                          </td>
+                        )}
                         <td className="px-3.5 py-3 font-[var(--font-mono)] text-xs text-[#C8D0DB]">
                           {fmt.container}
                         </td>
+                        {showEtaCol && (
+                          <td className="px-3.5 py-3 font-[var(--font-mono)] text-xs text-[#969DA8]">
+                            {typeof fmt.estimatedSeconds === 'number'
+                              ? fmt.estimatedSeconds >= 60
+                                ? `~${Math.round(fmt.estimatedSeconds / 60)} мин`
+                                : `~${fmt.estimatedSeconds} с`
+                              : '—'}
+                          </td>
+                        )}
                         <td className="px-3.5 py-3 font-[var(--font-mono)] text-xs text-[#969DA8]">
                           {fmt.estimatedSizeBytes ? formatBytes(fmt.estimatedSizeBytes) : '—'}
                         </td>
@@ -624,6 +696,7 @@ export function ImportMediaPage({
                           <Button
                             variant="primary"
                             size="sm"
+                            disabled={fmt.upscaleMode === 'ai-unavailable'}
                             loading={downloadingId === fmt.id}
                             onClick={() => handleDownloadFormat(fmt)}
                             iconLeft={<Download className="h-3.5 w-3.5" />}
@@ -632,12 +705,25 @@ export function ImportMediaPage({
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+              {hasAiOptions && (
+                <p className="text-[11.5px] leading-relaxed text-[#626B78]">
+                  {isVideoUpscaleTable
+                    ? lang === 'ru'
+                      ? 'AI-улучшение видео выполняется покадрово моделью Real-ESRGAN (realesr-animevideov3) с сохранением FPS, ориентации и аудиодорожки. В отличие от BasicVSR++ / RealBasicVSR, покадровая обработка может давать лёгкое мерцание на мелких текстурах.'
+                      : 'AI video upscaling runs Real-ESRGAN (realesr-animevideov3) frame-by-frame while preserving FPS, orientation, and audio. Unlike temporal networks such as BasicVSR++, minor shimmer on fine textures may occur.'
+                    : lang === 'ru'
+                      ? 'AI-улучшение выполняется моделью Real-ESRGAN (сохраняет пропорции без обрезки). Оно повышает чёткость, но не гарантирует восстановление деталей оригинальной 4K-съёмки.'
+                      : 'AI upscaling uses Real-ESRGAN (preserves aspect ratio without cropping). It enhances sharpness but cannot guarantee true native 4K camera detail.'}
+                </p>
+              )}
             </div>
-          )}
+            );
+          })()}
 
           {/* RESTRICTED / CORS / ERROR — concise, honest, actionable */}
           {analysis.status !== 'ready' && (
@@ -715,6 +801,11 @@ export function ImportMediaPage({
             </div>
           )}
         </section>
+      )}
+
+      {/* Ad slot placed strictly AFTER analysis results, never over controls */}
+      {analysis && !result && (
+        <YandexAdBlock blockId={YANDEX_ADS_ANALYSIS_BLOCK_ID} minHeight={96} className="mt-6" />
       )}
 
       {/* Hidden local file picker */}

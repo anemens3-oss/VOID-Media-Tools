@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { VoidLogo } from '@/components/brand/VoidLogo';
 import { useI18n } from '@/i18n/I18nContext';
+import { useConsent } from '@/components/ads/ConsentContext';
 
 export function Footer() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const { openSettings } = useConsent();
 
   return (
     <footer className="border-t border-[#1D2129] bg-[#08090B]">
@@ -43,6 +45,9 @@ export function Footer() {
                 <li><Link to="/social/youtube" className="hover:text-[#F2F4F7] transition-colors">YouTube</Link></li>
                 <li><Link to="/social/youtube-music" className="hover:text-[#F2F4F7] transition-colors">YouTube Music</Link></li>
                 <li><Link to="/social/pinterest" className="hover:text-[#F2F4F7] transition-colors">Pinterest</Link></li>
+                <li><Link to="/youtube-to-mp3" className="hover:text-[#F2F4F7] transition-colors">YouTube → MP3</Link></li>
+                <li><Link to="/image-upscaler" className="hover:text-[#F2F4F7] transition-colors">AI Upscale</Link></li>
+                <li><Link to="/guides" className="hover:text-[#F2F4F7] transition-colors">{lang === 'ru' ? 'Руководства' : 'Guides'}</Link></li>
               </ul>
             </div>
 
@@ -53,6 +58,16 @@ export function Footer() {
               <ul className="mt-3.5 space-y-2 text-sm text-[#9098A6]">
                 <li><Link to="/about" className="hover:text-[#F2F4F7] transition-colors">{t.nav.about}</Link></li>
                 <li><Link to="/privacy" className="hover:text-[#F2F4F7] transition-colors">{t.footer.privacy}</Link></li>
+                <li><Link to="/cookies" className="hover:text-[#F2F4F7] transition-colors">{lang === 'ru' ? 'Cookies' : 'Cookie Policy'}</Link></li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={openSettings}
+                    className="hover:text-[#F2F4F7] transition-colors cursor-pointer text-left"
+                  >
+                    {lang === 'ru' ? 'Настройки согласия' : 'Consent settings'}
+                  </button>
+                </li>
                 <li><Link to="/terms" className="hover:text-[#F2F4F7] transition-colors">{t.footer.terms}</Link></li>
                 <li><Link to="/contact" className="hover:text-[#F2F4F7] transition-colors">{t.footer.contact}</Link></li>
               </ul>

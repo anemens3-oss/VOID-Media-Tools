@@ -3,6 +3,8 @@ import { ChevronRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CATEGORY_META, type ToolCategory } from '@/data/tools';
 import { useI18n } from '@/i18n/I18nContext';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { YANDEX_ADS_TOOL_BLOCK_ID } from '@/config/ads';
 
 interface ToolWorkspaceProps {
   category: ToolCategory;
@@ -77,6 +79,8 @@ export function ToolWorkspace({
       )}
 
       <div className="mt-6 space-y-5">{children}</div>
+
+      <YandexAdBlock blockId={YANDEX_ADS_TOOL_BLOCK_ID} minHeight={96} className="mt-10" />
     </div>
   );
 }

@@ -6,4 +6,11 @@ dist
 __pycache__/
 *.py[cod]
 backend/tmp_jobs/
+backend/tools/
 .venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.cache/

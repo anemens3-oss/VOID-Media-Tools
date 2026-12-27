@@ -8,6 +8,8 @@ export interface BackendHealth {
   status: string;
   ytdlp: boolean;
   ffmpeg: boolean;
+  aiUpscale?: boolean;
+  aiVideoUpscale?: boolean;
   activeJobs: number;
 }
 
@@ -26,6 +28,10 @@ export interface BackendAnalyzeFormat {
   hasVideo: boolean;
   requiresMuxing: boolean;
   isOriginal: boolean;
+  upscaleMode?: 'original' | 'available' | 'ai-upscale' | 'ai-unavailable';
+  targetWidth?: number | null;
+  targetHeight?: number | null;
+  estimatedSeconds?: number | null;
 }
 
 export interface BackendAnalyzeResult {

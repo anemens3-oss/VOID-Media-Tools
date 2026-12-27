@@ -1,9 +1,16 @@
+import { Link } from 'react-router-dom';
 import { useSeo } from '@/lib/seo';
+import { useConsent } from '@/components/ads/ConsentContext';
+import { Button } from '@/components/ui/Button';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { YANDEX_ADS_INFO_BLOCK_ID } from '@/config/ads';
 
 export function PrivacyPage() {
+  const { openSettings } = useConsent();
+
   useSeo({
-    title: 'Privacy Policy',
-    description: 'Privacy-first principles behind VOID Media Tools: local file processing, no accounts, and no hidden uploads.',
+    title: 'Политика конфиденциальности — VOID Media Tools',
+    description: 'Принципы конфиденциальности VOID Media Tools: локальная обработка файлов, отсутствие аккаунтов и управление согласием на рекламу.',
     canonicalPath: '/privacy',
   });
 
@@ -11,58 +18,71 @@ export function PrivacyPage() {
     <article className="mx-auto max-w-[780px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-8 text-sm leading-relaxed text-[#C8D0DB]">
       <header className="border-b border-[#1E242E] pb-8">
         <p className="font-[var(--font-mono)] text-xs uppercase tracking-[0.16em] text-[#4C8DFF]">
-          Legal
+          Правовая информация
         </p>
         <h1 className="mt-3 font-[var(--font-display)] text-4xl font-semibold tracking-[-0.03em] text-[#F4F6F8]">
-          Privacy Policy
+          Политика конфиденциальности
         </h1>
-        <p className="mt-2 text-xs text-[#626B78]">Last updated: December 2026</p>
+        <p className="mt-2 text-xs text-[#626B78]">Последнее обновление: декабрь 2026</p>
       </header>
 
       <section className="space-y-3">
         <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
-          1. Local file processing
+          1. Локальная обработка файлов
         </h2>
         <p>
-          VOID Media Tools is designed to process user-supplied image, audio, and video files directly inside your web browser using standard Web APIs (Canvas API, Web Audio API) and client-side WebAssembly modules (FFmpeg.wasm). Your private files are not uploaded to VOID servers.
+          Инструменты изображений, аудио и видео в VOID Media Tools обрабатывают ваши локальные файлы прямо в браузере (Canvas API, Web Audio API, FFmpeg.wasm). Ваши личные файлы не загружаются на серверы VOID без вашего явного действия.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
-          2. No accounts or credentials
+          2. Отсутствие аккаунтов и паролей
         </h2>
         <p>
-          We do not require user accounts, email addresses, passwords, or social media session cookies to use any tool on this website.
+          Мы не требуем регистрацию, email, пароли или cookies авторизации из социальных сетей для использования сайта.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
-          3. Direct URL downloads
+          3. Рекламная сеть Яндекса (РСЯ) и GDPR
         </h2>
         <p>
-          When you use the Image Downloader or Video Downloader tools with a permitted direct URL, your browser fetches that resource directly from the host server. The target host may receive standard HTTP request information (such as your IP address and browser user agent) directly from your browser.
+          Сайт может отображать рекламные блоки Рекламной сети Яндекса (РСЯ) только при активной конфигурации владельцем сайта и <strong>только после вашего явного согласия</strong> на использование рекламных технологий (требование GDPR для пользователей из ЕС и других юрисдикций). Вы можете отозвать или изменить согласие в любой момент.
+        </p>
+        <div className="pt-1 flex flex-wrap gap-2.5">
+          <Button variant="secondary" size="sm" onClick={openSettings}>
+            Настройки cookies и рекламы
+          </Button>
+          <Link
+            to="/cookies"
+            className="inline-flex h-8 items-center rounded-lg border border-[#252B34] bg-[#101216] px-3 text-xs font-medium text-[#C8D0DB] hover:text-[#F4F6F8] transition-colors"
+          >
+            Политика использования cookies
+          </Link>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
+          4. Сетевые запросы по ссылкам
+        </h2>
+        <p>
+          При анализе и загрузке медиа по ссылке запрос передаётся к настроенному серверу обработки или напрямую к источнику файла. Временные файлы на сервере удаляются автоматически после завершения задачи или по истечении срока хранения.
         </p>
       </section>
 
       <section className="space-y-3">
         <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
-          4. External WebAssembly assets
+          5. Временная память браузера
         </h2>
         <p>
-          On first use of FFmpeg-powered video tools, your browser downloads the open-source FFmpeg.wasm core binary from the public jsDelivr CDN to run video transcoding locally on your machine.
+          Объектные URL и буферы, создаваемые при локальной обработке, существуют только во вкладке браузера и освобождаются при сбросе инструмента или закрытии страницы.
         </p>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-[var(--font-display)] text-lg font-medium text-[#F4F6F8]">
-          5. Temporary browser memory
-        </h2>
-        <p>
-          Object URLs and buffers created during processing exist only inside your current browser tab and are automatically released when you reset a tool or close the page.
-        </p>
-      </section>
+      <YandexAdBlock blockId={YANDEX_ADS_INFO_BLOCK_ID} minHeight={90} />
     </article>
   );
 }

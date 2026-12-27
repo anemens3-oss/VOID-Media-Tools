@@ -4,9 +4,13 @@ import { HomePage } from '@/pages/HomePage';
 import { CategoryPage } from '@/pages/CategoryPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
+import { CookiesPage } from '@/pages/CookiesPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ConsentProvider } from '@/components/ads/ConsentContext';
+import { ConsentBanner } from '@/components/ads/ConsentBanner';
+import { PostDownloadAdOverlay } from '@/components/ads/PostDownloadAdOverlay';
 
 // Image Tools
 import { ImageConverterPage } from '@/pages/tools/ImageConverterPage';
@@ -37,12 +41,16 @@ import { VideoDownloaderPage } from '@/pages/tools/VideoDownloaderPage';
 import { SocialHubPage } from '@/pages/social/SocialHubPage';
 import { PlatformPage } from '@/pages/social/PlatformPage';
 import { ImportMediaPage } from '@/pages/ImportMediaPage';
+import { GuidesPage } from '@/pages/GuidesPage';
+import { SeoLandingPage } from '@/components/seo/SeoLandingPage';
+import { SEO_LANDING_PAGES } from '@/data/seoPages';
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Layout>
-        <Routes>
+    <ConsentProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
           <Route path="/" element={<HomePage />} />
 
           {/* Category hubs */}
@@ -82,16 +90,30 @@ export function App() {
           <Route path="/social/youtube-music" element={<PlatformPage platformId="youtube-music" />} />
           <Route path="/social/pinterest" element={<PlatformPage platformId="pinterest" />} />
 
-          {/* Info & legal */}
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/contact" element={<ContactPage />} />
+            {/* Dedicated SEO landing pages with real working tools */}
+            {SEO_LANDING_PAGES.map((cfg) => (
+              <Route
+                key={cfg.path}
+                path={cfg.path}
+                element={<SeoLandingPage config={cfg} />}
+              />
+            ))}
+            <Route path="/guides" element={<GuidesPage />} />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Layout>
-    </BrowserRouter>
+            {/* Info & legal */}
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/cookies" element={<CookiesPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Layout>
+        <ConsentBanner />
+        <PostDownloadAdOverlay />
+      </BrowserRouter>
+    </ConsentProvider>
   );
 }
 

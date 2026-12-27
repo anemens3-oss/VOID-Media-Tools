@@ -9,6 +9,8 @@ import { ToolCard } from '@/components/ui/ToolCard';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { PlatformIcon } from '@/components/ui/PlatformIcon';
 import { ImportMediaPage } from '@/pages/ImportMediaPage';
+import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
+import { YANDEX_ADS_HOME_BLOCK_ID } from '@/config/ads';
 import { useSeo } from '@/lib/seo';
 
 type FilterValue = 'all' | ToolCategory;
@@ -158,6 +160,8 @@ export function HomePage() {
       </section>
 
       {/* SUPPORTED SERVICES SUMMARY */}
+      <YandexAdBlock blockId={YANDEX_ADS_HOME_BLOCK_ID} minHeight={100} />
+
       <section className="border-t border-[#1A1E26] pt-10">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {PLATFORMS.map((platform) => (
