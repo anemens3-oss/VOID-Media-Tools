@@ -39,12 +39,22 @@ import { triggerBlobDownload } from '@/lib/files';
 import { useI18n } from '@/i18n/I18nContext';
 import { useSeo } from '@/lib/seo';
 
-export function ImportMediaPage() {
+export function ImportMediaPage({
+  embedded = false,
+  customTitle,
+  customSubtitle,
+  customPlaceholder,
+}: {
+  embedded?: boolean;
+  customTitle?: string;
+  customSubtitle?: string;
+  customPlaceholder?: string;
+} = {}) {
   const { lang } = useI18n();
   useSeo({
-    title: 'VOID Media Downloader',
-    description: 'Download media in the best available quality from compatible video, audio, and image sources.',
-    canonicalPath: '/import',
+    title: customTitle ?? 'VOID Media Downloader',
+    description: customSubtitle ?? 'Download media in the best available quality from compatible video, audio, and image sources.',
+    canonicalPath: embedded ? undefined : '/import',
   });
 
   const navigate = useNavigate();
@@ -338,16 +348,16 @@ export function ImportMediaPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[740px] px-4 sm:px-6 pt-14 pb-20 sm:pt-24 sm:pb-28">
+    <div className={embedded ? 'w-full pt-6 pb-10' : 'mx-auto max-w-[740px] px-4 sm:px-6 pt-14 pb-20 sm:pt-24 sm:pb-28'}>
       {/* Minimal Centered Hero */}
       <header className="text-center space-y-2.5">
         <h1 className="text-[26px] sm:text-[36px] font-semibold tracking-[-0.03em] text-[#F4F6F8]">
-          {lang === 'ru' ? 'VOID ЗАГРУЗЧИК МЕДИА' : 'VOID MEDIA DOWNLOADER'}
+          {customTitle ?? (lang === 'ru' ? 'VOID ЗАГРУЗЧИК МЕДИА' : 'VOID MEDIA DOWNLOADER')}
         </h1>
         <p className="text-sm sm:text-[15px] text-[#969DA8]">
-          {lang === 'ru'
+          {customSubtitle ?? (lang === 'ru'
             ? 'Скачивайте медиа в лучшем доступном качестве.'
-            : 'Download media in the best available quality.'}
+            : 'Download media in the best available quality.')}
         </p>
       </header>
 
@@ -364,9 +374,10 @@ export function ImportMediaPage() {
                 setError(null);
               }}
               placeholder={
-                lang === 'ru'
+                customPlaceholder ??
+                (lang === 'ru'
                   ? 'Вставьте ссылку на видео или медиа...'
-                  : 'Paste video or media URL here...'
+                  : 'Paste video or media URL here...')
               }
               aria-label="Paste video or media URL"
               className="h-13 w-full rounded-xl border border-[#252B34] bg-[#101216] pl-11 pr-20 text-[14.5px] text-[#F4F6F8] placeholder-[#626B78] transition-colors focus:border-[#4C8DFF] focus:outline-none focus:ring-2 focus:ring-[#4C8DFF]/15"
