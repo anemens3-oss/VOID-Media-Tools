@@ -250,6 +250,12 @@ class JobManager:
         if proc and proc.poll() is None:
             try:
                 proc.terminate()
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
             except OSError:
                 pass
         shutil.rmtree(job.work_dir, ignore_errors=True)
@@ -326,7 +332,15 @@ class JobManager:
                         job.status = "merging"
                         job.stage = "Extracting audio"
 
-                rc = proc.wait(timeout=DOWNLOAD_TIMEOUT)
+                try:
+                    rc = proc.wait(timeout=DOWNLOAD_TIMEOUT)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    job.status = "error"
+                    job.error = "Download timed out."
+                    job.finished_at = time.time()
+                    shutil.rmtree(job.work_dir, ignore_errors=True)
+                    return
                 if job.cancel_event.is_set():
                     return
                 if rc != 0:

@@ -120,6 +120,11 @@ def get_job_file(job_id: str):
         raise HTTPException(status_code=404, detail="Job not found or expired.")
     if job.status != "completed" or not job.file_path or not os.path.exists(job.file_path):
         raise HTTPException(status_code=409, detail="File is not ready yet.")
+    # Guard against path traversal outside job work directory
+    resolved_file = os.path.realpath(job.file_path)
+    resolved_root = os.path.realpath(job.work_dir)
+    if os.path.commonpath([resolved_file, resolved_root]) != resolved_root:
+        raise HTTPException(status_code=403, detail="Invalid file path.")
     filename = job.file_name or os.path.basename(job.file_path)
     guessed_mime, _ = mimetypes.guess_type(filename)
     return FileResponse(
