@@ -11,6 +11,7 @@ Endpoints:
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from typing import Literal
 
@@ -62,6 +63,7 @@ def health():
         "status": "ok",
         "ytdlp": detect_binary("yt-dlp") is not None,
         "ffmpeg": detect_binary("ffmpeg") is not None,
+        "ffprobe": detect_binary("ffprobe") is not None,
         "activeJobs": jobs.active_count(),
     }
 
@@ -118,10 +120,12 @@ def get_job_file(job_id: str):
         raise HTTPException(status_code=404, detail="Job not found or expired.")
     if job.status != "completed" or not job.file_path or not os.path.exists(job.file_path):
         raise HTTPException(status_code=409, detail="File is not ready yet.")
+    filename = job.file_name or os.path.basename(job.file_path)
+    guessed_mime, _ = mimetypes.guess_type(filename)
     return FileResponse(
         path=job.file_path,
-        filename=job.file_name or os.path.basename(job.file_path),
-        media_type="application/octet-stream",
+        filename=filename,
+        media_type=guessed_mime or "application/octet-stream",
     )
 
 

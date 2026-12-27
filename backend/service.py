@@ -115,6 +115,31 @@ def extract_formats(info: dict[str, Any]) -> list[dict[str, Any]]:
     # Keep top 3 distinct audio options by bitrate
     audio_options.sort(key=lambda x: x.get("estimatedSizeBytes") or 0, reverse=True)
     result.extend(audio_options[:3])
+
+    # Fallback for Generic / direct single-file extractors where yt-dlp omits vcodec/height
+    if not result and info.get("url"):
+        ext = (info.get("ext") or "mp4").lower()
+        size = info.get("filesize") or info.get("filesize_approx")
+        height = info.get("height")
+        width = info.get("width")
+        is_audio = ext in ("mp3", "m4a", "wav", "ogg", "opus", "flac", "aac")
+        result.append({
+            "id": str(info.get("format_id") or "best"),
+            "kind": "audio" if is_audio else "video",
+            "qualityLabel": f"{height}p Original" if height else "Original",
+            "container": ext.upper(),
+            "mimeType": f"{'audio' if is_audio else 'video'}/{ext}",
+            "resolution": f"{width}×{height}" if (width and height) else None,
+            "fps": round(info["fps"]) if info.get("fps") else None,
+            "videoCodec": info.get("vcodec") if info.get("vcodec") != "none" else None,
+            "audioCodec": info.get("acodec") if info.get("acodec") != "none" else None,
+            "estimatedSizeBytes": int(size) if size else None,
+            "hasAudio": True,
+            "hasVideo": not is_audio,
+            "requiresMuxing": False,
+            "isOriginal": True,
+        })
+
     return result
 
 
@@ -253,9 +278,12 @@ class JobManager:
             ]
 
             if job.audio_format:
-                cmd += ["-x", "--audio-format", job.audio_format.lower()]
+                if job.format_id:
+                    cmd += ["-f", f"{job.format_id}/bestaudio/best", "-x", "--audio-format", job.audio_format.lower()]
+                else:
+                    cmd += ["-x", "--audio-format", job.audio_format.lower()]
             elif job.format_id:
-                cmd += ["-f", f"{job.format_id}+bestaudio/best", "--merge-output-format", "mp4"]
+                cmd += ["-f", f"{job.format_id}+bestaudio/{job.format_id}/best", "--merge-output-format", "mp4"]
             else:
                 cmd += ["-f", "bestvideo+bestaudio/best", "--merge-output-format", "mp4"]
 

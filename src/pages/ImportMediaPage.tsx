@@ -76,6 +76,10 @@ export function ImportMediaPage() {
     return () => {
       analyzeAbortRef.current?.abort();
       downloadAbortRef.current?.abort();
+      if (jobPollRef.current) {
+        window.clearInterval(jobPollRef.current);
+        jobPollRef.current = null;
+      }
       if (result?.url) URL.revokeObjectURL(result.url);
     };
   }, [result?.url]);
@@ -233,7 +237,7 @@ export function ImportMediaPage() {
       try {
         const job = await backendStartDownload({
           url: format.url,
-          formatId: format.hasVideo ? rawFormatId : undefined,
+          formatId: rawFormatId,
           audioFormat: !format.hasVideo && ['mp3', 'm4a', 'opus', 'wav', 'flac'].includes(format.container.toLowerCase())
             ? (format.container.toLowerCase() as 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac')
             : undefined,
@@ -434,15 +438,20 @@ export function ImportMediaPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-[#F4F6F8] truncate">
-                {lang === 'ru' ? 'Загрузка' : 'Downloading'} {activeFormat.fileName}
+                {backendJob ? backendJob.stage : lang === 'ru' ? 'Загрузка' : 'Downloading'} — {activeFormat.fileName}
               </p>
-              {dlProgress && !dlProgress.indeterminate && (
+              {backendJob ? (
+                <p className="mt-0.5 font-[var(--font-mono)] text-xs text-[#969DA8]">
+                  {backendJob.speed ? `${backendJob.speed}` : backendJob.stage}
+                  {backendJob.eta ? ` · ETA ${backendJob.eta}` : ''}
+                </p>
+              ) : dlProgress && !dlProgress.indeterminate ? (
                 <p className="mt-0.5 font-[var(--font-mono)] text-xs text-[#969DA8]">
                   {formatBytes(dlProgress.loadedBytes)} / {formatBytes(dlProgress.totalBytes)}
                   {' · '}
                   {formatBytes(dlProgress.speedBps)}/s
                 </p>
-              )}
+              ) : null}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {dlProgress && !dlProgress.indeterminate && (
