@@ -1,7 +1,5 @@
 import { DirectMediaAdapter, detectExtensionAndKind } from './adapters/directMediaAdapter';
 import {
-  FacebookAdapter,
-  InstagramAdapter,
   PinterestAdapter,
   YouTubeAdapter,
   YouTubeMusicAdapter,
@@ -19,8 +17,6 @@ const ADAPTERS: ProviderAdapter[] = [
   YouTubeMusicAdapter,
   YouTubeAdapter,
   PinterestAdapter,
-  InstagramAdapter,
-  FacebookAdapter,
   DirectMediaAdapter,
 ];
 

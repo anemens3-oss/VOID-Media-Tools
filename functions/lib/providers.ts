@@ -1,10 +1,4 @@
-export type BackendProviderId =
-  | 'youtube'
-  | 'youtube-music'
-  | 'pinterest'
-  | 'instagram'
-  | 'facebook'
-  | 'direct';
+export type BackendProviderId = 'youtube' | 'youtube-music' | 'pinterest' | 'direct';
 
 export interface BackendProviderMatch {
   providerId: BackendProviderId;
@@ -23,9 +17,9 @@ export function classifyUrl(url: URL): BackendProviderMatch {
     return {
       providerId: 'youtube-music',
       sourceName: 'YouTube Music',
-      subtype: path.includes('/playlist') ? 'Music Playlist' : 'Music Track',
+      subtype: path.includes('/playlist') ? 'Плейлист' : 'Трек',
       restricted: true,
-      reason: 'YouTube Music streams are DRM-protected. Export uploaded tracks via Google Takeout.',
+      reason: 'Для анализа YouTube Music требуется backend с yt-dlp.',
       platformRoute: '/social/youtube-music',
     };
   }
@@ -34,17 +28,17 @@ export function classifyUrl(url: URL): BackendProviderMatch {
     ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'].includes(host) ||
     host.endsWith('.youtube.com')
   ) {
-    let subtype = 'Video Watch URL';
-    if (path.startsWith('/shorts/')) subtype = 'YouTube Shorts';
-    else if (path.startsWith('/live/')) subtype = 'YouTube Live';
-    else if (path.startsWith('/@') || path.startsWith('/channel/') || path.startsWith('/c/')) subtype = 'Channel';
-    else if (path.startsWith('/playlist') || url.searchParams.has('list')) subtype = 'Playlist';
+    let subtype = 'Видео';
+    if (path.startsWith('/shorts/')) subtype = 'Shorts';
+    else if (path.startsWith('/live/')) subtype = 'Трансляция';
+    else if (path.startsWith('/@') || path.startsWith('/channel/') || path.startsWith('/c/')) subtype = 'Канал';
+    else if (path.startsWith('/playlist') || url.searchParams.has('list')) subtype = 'Плейлист';
     return {
       providerId: 'youtube',
       sourceName: 'YouTube',
       subtype,
       restricted: true,
-      reason: 'Direct extraction of YouTube streams is not authorized. Use YouTube Studio or Google Takeout for your own media.',
+      reason: 'Для анализа YouTube требуется backend с yt-dlp.',
       platformRoute: '/social/youtube',
     };
   }
@@ -52,8 +46,8 @@ export function classifyUrl(url: URL): BackendProviderMatch {
   if (host === 'i.pinimg.com' || host === 'v.pinimg.com' || host.endsWith('.pinimg.com')) {
     return {
       providerId: 'pinterest',
-      sourceName: 'Pinterest Direct CDN',
-      subtype: host.startsWith('v.') ? 'Direct Video Asset' : 'Direct Image Asset',
+      sourceName: 'Pinterest CDN',
+      subtype: host.startsWith('v.') ? 'Видео' : 'Изображение',
       restricted: false,
       platformRoute: '/social/pinterest',
     };
@@ -63,39 +57,17 @@ export function classifyUrl(url: URL): BackendProviderMatch {
     return {
       providerId: 'pinterest',
       sourceName: 'Pinterest',
-      subtype: 'Pin Webpage',
+      subtype: 'Пин',
       restricted: true,
-      reason: 'Pinterest pin pages are HTML webpages, not direct media files. Use Pinterest’s built-in Download option or a direct CDN URL.',
+      reason: 'Страницы пинов Pinterest анализируются через backend с yt-dlp либо по прямой ссылке CDN.',
       platformRoute: '/social/pinterest',
-    };
-  }
-
-  if (host === 'instagram.com' || host.endsWith('.instagram.com') || host === 'instagr.am') {
-    return {
-      providerId: 'instagram',
-      sourceName: 'Instagram',
-      subtype: path.includes('/reel') ? 'Reel' : path.includes('/stories/') ? 'Story' : 'Post',
-      restricted: true,
-      reason: 'Instagram restricts direct media extraction. Export your own archive via Accounts Center.',
-      platformRoute: '/social/instagram',
-    };
-  }
-
-  if (host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.watch') {
-    return {
-      providerId: 'facebook',
-      sourceName: 'Facebook',
-      subtype: path.includes('/reel') ? 'Reel' : 'Video / Post',
-      restricted: true,
-      reason: 'Facebook restricts automated media extraction. Export your own media via Facebook Data Archive.',
-      platformRoute: '/social/facebook',
     };
   }
 
   return {
     providerId: 'direct',
-    sourceName: 'Direct Media URL',
-    subtype: 'Direct Resource',
+    sourceName: 'Прямая ссылка',
+    subtype: 'Медиафайл',
     restricted: false,
   };
 }

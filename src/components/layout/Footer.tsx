@@ -6,7 +6,7 @@ export function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="border-t border-[#1D2129] bg-[#090A0C]">
+    <footer className="border-t border-[#1D2129] bg-[#08090B]">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
@@ -16,7 +16,7 @@ export function Footer() {
             <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[#9098A6]">
               {t.footer.desc}
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#1E242E] bg-[#0F1115] px-3 py-1 text-[11px] text-[#5F6775]">
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#1E242E] bg-[#101216] px-3 py-1 text-[11px] text-[#5F6775]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#4C8DFF]" />
               {t.footer.pill}
             </div>
@@ -43,8 +43,6 @@ export function Footer() {
                 <li><Link to="/social/youtube" className="hover:text-[#F2F4F7] transition-colors">YouTube</Link></li>
                 <li><Link to="/social/youtube-music" className="hover:text-[#F2F4F7] transition-colors">YouTube Music</Link></li>
                 <li><Link to="/social/pinterest" className="hover:text-[#F2F4F7] transition-colors">Pinterest</Link></li>
-                <li><Link to="/social/instagram" className="hover:text-[#F2F4F7] transition-colors">Instagram</Link></li>
-                <li><Link to="/social/facebook" className="hover:text-[#F2F4F7] transition-colors">Facebook</Link></li>
               </ul>
             </div>
 

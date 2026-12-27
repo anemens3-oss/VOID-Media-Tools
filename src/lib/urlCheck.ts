@@ -1,5 +1,5 @@
 export interface RestrictedPlatformMatch {
-  id: 'youtube' | 'youtube-music' | 'instagram' | 'facebook' | 'pinterest';
+  id: 'youtube' | 'youtube-music' | 'pinterest';
   name: string;
   route: string;
   reason: string;
@@ -15,8 +15,7 @@ const RESTRICTED_PATTERNS: Array<{
       id: 'youtube-music',
       name: 'YouTube Music',
       route: '/social/youtube-music',
-      reason:
-        'YouTube Music streams are protected by platform access controls and DRM. VOID does not bypass restrictions or extract audio directly from YouTube Music URLs.',
+      reason: 'Для анализа YouTube Music требуется запущенный backend с yt-dlp.',
     },
   },
   {
@@ -25,28 +24,7 @@ const RESTRICTED_PATTERNS: Array<{
       id: 'youtube',
       name: 'YouTube',
       route: '/social/youtube',
-      reason:
-        'YouTube does not permit unauthorized third-party direct video downloading. Export your own videos via YouTube Studio or Google Takeout, then process them locally in VOID.',
-    },
-  },
-  {
-    hosts: ['instagram.com', 'www.instagram.com', 'instagr.am'],
-    match: {
-      id: 'instagram',
-      name: 'Instagram',
-      route: '/social/instagram',
-      reason:
-        'Instagram restricts automated direct downloading of posts, Reels, and Stories. Download your own archive via Instagram Account Center, then edit or convert those files here.',
-    },
-  },
-  {
-    hosts: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch'],
-    match: {
-      id: 'facebook',
-      name: 'Facebook',
-      route: '/social/facebook',
-      reason:
-        'Facebook does not allow unauthorized scraping or direct media extraction. Use Facebook’s official "Download Your Information" export for media you own.',
+      reason: 'Для анализа YouTube требуется запущенный backend с yt-dlp.',
     },
   },
   {
@@ -55,8 +33,7 @@ const RESTRICTED_PATTERNS: Array<{
       id: 'pinterest',
       name: 'Pinterest',
       route: '/social/pinterest',
-      reason:
-        'Pinterest pin pages are HTML webpages, not direct media files. If you own or have permission to use an image, save it directly via Pinterest or supply its permitted direct CDN file URL.',
+      reason: 'Для анализа страниц пинов Pinterest требуется backend с yt-dlp или прямая ссылка CDN.',
     },
   },
 ];

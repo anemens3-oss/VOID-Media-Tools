@@ -36,26 +36,5 @@ export function PlatformIcon({
           />
         </svg>
       );
-    case 'instagram':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="17" cy="7" r="1.1" fill="currentColor" />
-        </svg>
-      );
-    case 'facebook':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.6" />
-          <path
-            d="M13.2 21V13.2H15.7L16.1 10.2H13.2V8.4C13.2 7.5 13.5 6.9 14.8 6.9H16.2V4.3C15.9 4.2 15.1 4.1 14.1 4.1C11.9 4.1 10.3 5.4 10.3 7.9V10.2H7.8V13.2H10.3V21"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
   }
 }

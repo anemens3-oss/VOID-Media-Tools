@@ -106,24 +106,16 @@ export const PLATFORM_TRANSLATIONS: Record<
   { statusLabel: string; shortSummary: string }
 > = {
   youtube: {
-    statusLabel: 'Экспорт и локально',
-    shortSummary: 'Обрабатывайте свои видео, скачанные через YouTube Studio или Google Takeout.',
+    statusLabel: 'yt-dlp · До 1080p/4K',
+    shortSummary: 'Анализ реальных форматов и скачивание видео с объединением аудио через FFmpeg.',
   },
   'youtube-music': {
-    statusLabel: 'Только свои файлы',
-    shortSummary: 'Конвертируйте, обрезайте и проверяйте собственные аудиофайлы.',
+    statusLabel: 'yt-dlp · Аудио',
+    shortSummary: 'Получение метаданных трека и скачивание реально доступных аудиоформатов.',
   },
   pinterest: {
-    statusLabel: 'Прямые CDN и локально',
-    shortSummary: 'Обрабатывайте сохранённые изображения и разрешённые прямые ссылки.',
-  },
-  instagram: {
-    statusLabel: 'Архив и подготовка',
-    shortSummary: 'Готовьте Reels и посты или обрабатывайте официальный архив аккаунта.',
-  },
-  facebook: {
-    statusLabel: 'Архив и локально',
-    shortSummary: 'Обрабатывайте собственные видео и фото, экспортированные из Facebook.',
+    statusLabel: 'yt-dlp · Прямой CDN',
+    shortSummary: 'Скачивание изображений и видео в оригинальном разрешении без потери качества.',
   },
 };
 
@@ -209,7 +201,7 @@ export const UI_TEXT = {
       subtitle: 'Paste a media URL or select a file from your device.',
       placeholder: 'Paste a video, audio or image URL...',
       analyzeBtn: 'Analyze URL',
-      hint: 'Supports permitted direct URLs (MP4, WebM, MOV, MP3, WAV, JPG, PNG, WebP). Platform links from YouTube, YouTube Music, Pinterest, Instagram, and Facebook show available official export workflows.',
+      hint: 'Supports YouTube, YouTube Music, Pinterest, and permitted direct URLs (MP4, WebM, MOV, MP3, WAV, JPG, PNG, WebP).',
       directSupported: 'Direct download supported',
       officialExport: 'Official export required',
       notDirect: 'Not a direct media link',
@@ -328,7 +320,7 @@ export const UI_TEXT = {
       subtitle: 'Вставьте ссылку на медиафайл или выберите файл с устройства.',
       placeholder: 'Вставьте ссылку на видео, аудио или изображение...',
       analyzeBtn: 'Проверить URL',
-      hint: 'Поддерживаются разрешённые прямые ссылки (MP4, WebM, MOV, MP3, WAV, JPG, PNG, WebP). Для ссылок YouTube, YouTube Music, Pinterest, Instagram и Facebook показаны официальные способы экспорта.',
+      hint: 'Поддерживаются ссылки YouTube, YouTube Music, Pinterest и разрешённые прямые файлы (MP4, WebM, MOV, MP3, WAV, JPG, PNG, WebP).',
       directSupported: 'Прямое скачивание доступно',
       officialExport: 'Нужен официальный экспорт',
       notDirect: 'Не прямая ссылка на файл',

@@ -172,50 +172,6 @@ export function analyzeMediaUrl(rawInput: string): UrlAnalysis {
     };
   }
 
-  // Instagram
-  if (['instagram.com', 'www.instagram.com', 'instagr.am'].includes(host) || host.endsWith('.instagram.com')) {
-    return {
-      valid: true,
-      url: parsed,
-      sourceName: 'Instagram',
-      domain: host,
-      mediaKind: parsed.pathname.includes('/reel') ? 'video' : 'unknown',
-      extension: null,
-      directDownloadable: false,
-      status: 'restricted-platform',
-      summary:
-        'Instagram restricts automated direct downloading of posts, Reels, and Stories. VOID never requests passwords or session cookies.',
-      nextSteps: [
-        'Export your own media via Instagram → Settings → Accounts Center → Download your information.',
-        'Drop your downloaded photos or Reels into VOID to crop (4:5 / 9:16), trim, or compress locally.',
-      ],
-      platformRoute: '/social/instagram',
-      officialExportHint: 'Official export via Instagram Accounts Center',
-    };
-  }
-
-  // Facebook
-  if (['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch'].includes(host) || host.endsWith('.facebook.com')) {
-    return {
-      valid: true,
-      url: parsed,
-      sourceName: 'Facebook',
-      domain: host,
-      mediaKind: 'video',
-      extension: null,
-      directDownloadable: false,
-      status: 'restricted-platform',
-      summary:
-        'Facebook does not allow unauthorized third-party media extraction from post or watch URLs.',
-      nextSteps: [
-        'Download your own photos and videos via Facebook → Settings → Download your information.',
-        'Process your exported MP4 or image files privately inside VOID.',
-      ],
-      platformRoute: '/social/facebook',
-      officialExportHint: 'Official export via Facebook Data Archive',
-    };
-  }
-
   // Direct downloadable media file
   if (kind !== 'unknown' && ext) {
     return {

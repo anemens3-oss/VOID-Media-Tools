@@ -2,8 +2,6 @@ export type ProviderId =
   | 'youtube'
   | 'youtube-music'
   | 'pinterest'
-  | 'instagram'
-  | 'facebook'
   | 'direct'
   | 'unknown';
 
@@ -80,7 +78,7 @@ export interface AnalysisResult {
 export interface DownloadProgress {
   loadedBytes: number;
   totalBytes: number;
-  percent: number; // 0..100 when totalBytes > 0, else -1
+  percent: number;
   speedBps: number;
   remainingBytes: number;
   indeterminate: boolean;

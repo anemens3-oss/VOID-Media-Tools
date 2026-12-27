@@ -400,14 +400,14 @@ export function ImportMediaPage({
             loading={analyzing}
             className="h-13 px-7 text-[14.5px] font-medium rounded-xl shrink-0"
           >
-            {lang === 'ru' ? 'Скачать' : 'Download'}
+            {lang === 'ru' ? 'Анализировать' : 'Analyze'}
           </Button>
         </div>
 
         <p className="text-center text-xs text-[#626B78]">
           {lang === 'ru'
-            ? 'Поддерживаются совместимые видео, аудио и изображения.'
-            : 'Supports compatible video, audio and image sources.'}
+            ? 'Поддерживаются ссылки YouTube, YouTube Music, Pinterest и прямые медиафайлы.'
+            : 'Supports YouTube, YouTube Music, Pinterest, and direct media URLs.'}
         </p>
       </form>
 

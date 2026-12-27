@@ -33,7 +33,7 @@ import { VideoTrimmerPage } from '@/pages/tools/VideoTrimmerPage';
 import { VideoMetadataPage } from '@/pages/tools/VideoMetadataPage';
 import { VideoDownloaderPage } from '@/pages/tools/VideoDownloaderPage';
 
-// Social Media Compatibility & Import
+// Supported Services & Import
 import { SocialHubPage } from '@/pages/social/SocialHubPage';
 import { PlatformPage } from '@/pages/social/PlatformPage';
 import { ImportMediaPage } from '@/pages/ImportMediaPage';
@@ -76,13 +76,11 @@ export function App() {
           <Route path="/images/batch" element={<BatchImagePage />} />
           <Route path="/images/metadata" element={<ImageMetadataPage />} />
 
-          {/* Social media compatibility */}
+          {/* Supported platforms: YouTube, YouTube Music, Pinterest */}
           <Route path="/social" element={<SocialHubPage />} />
           <Route path="/social/youtube" element={<PlatformPage platformId="youtube" />} />
           <Route path="/social/youtube-music" element={<PlatformPage platformId="youtube-music" />} />
           <Route path="/social/pinterest" element={<PlatformPage platformId="pinterest" />} />
-          <Route path="/social/instagram" element={<PlatformPage platformId="instagram" />} />
-          <Route path="/social/facebook" element={<PlatformPage platformId="facebook" />} />
 
           {/* Info & legal */}
           <Route path="/about" element={<AboutPage />} />
