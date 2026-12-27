@@ -17,10 +17,10 @@ import {
 } from '@/lib/audioEngine';
 import { useSeo } from '@/lib/seo';
 
-export function AudioExtractorPage() {
+export function AudioExtractorPage({ embedded = false }: { embedded?: boolean } = {}) {
   useSeo({
-    title: 'Audio Extractor',
-    description: 'Extract the audio track from local video files and export as MP3 or lossless WAV.',
+    title: 'Извлечение аудио из видео — MP3 и WAV',
+    description: 'Отделите звуковую дорожку от локального видеофайла и сохраните в MP3 или WAV без потерь.',
     canonicalPath: '/audio/extractor',
   });
 
@@ -119,16 +119,18 @@ export function AudioExtractorPage() {
   return (
     <ToolWorkspace
       category="audio"
-      title="Audio Extractor"
-      description="Separate the audio track from any user-provided video file and save it as MP3 or lossless WAV."
-      badge="Instant Local · Web Audio API"
+      title="Извлечение аудио"
+      description="Отделите звуковую дорожку от видеофайла и сохраните её в MP3 или WAV без потерь."
+      badge="Локально · Web Audio API"
       error={error}
+      embedded={embedded}
     >
       {!file && !processing && (
         <UploadZone
           accept="video/*"
           onFileSelect={handleSelect}
-          title="Drop a video file to extract its audio"
+          title="Перетащите видеофайл для извлечения звука"
+          subtitle="или выберите файл с устройства"
           formatsLabel="MP4, WebM, MOV, M4V"
           maxSizeBytes={FILE_LIMITS.VIDEO_LOCAL_MAX}
         />

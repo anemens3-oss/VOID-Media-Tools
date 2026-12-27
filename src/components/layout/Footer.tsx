@@ -8,7 +8,7 @@ export function Footer() {
   const { openSettings } = useConsent();
 
   return (
-    <footer className="border-t border-[#1D2129] bg-[#08090B]">
+    <footer className="border-t border-[#1D2129]/80 bg-[#08090B]/65 backdrop-blur-md">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5">

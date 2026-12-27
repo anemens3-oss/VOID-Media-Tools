@@ -17,10 +17,10 @@ import {
 } from '@/lib/imageEngine';
 import { useSeo } from '@/lib/seo';
 
-export function ImageConverterPage() {
+export function ImageConverterPage({ embedded = false }: { embedded?: boolean } = {}) {
   useSeo({
-    title: 'Image Converter',
-    description: 'Convert images between PNG, JPG, WebP, and AVIF locally inside your browser.',
+    title: 'Конвертер изображений онлайн — PNG, JPG, WebP, AVIF',
+    description: 'Конвертируйте изображения между PNG, JPG, WebP и AVIF локально внутри браузера без отправки файлов на сервер.',
     canonicalPath: '/images/converter',
   });
 
@@ -133,16 +133,18 @@ export function ImageConverterPage() {
   return (
     <ToolWorkspace
       category="images"
-      title="Image Converter"
-      description="Convert images cleanly between PNG, JPG, WebP, and AVIF using native browser encoding."
-      badge="Instant Local · Canvas API"
+      title="Конвертер изображений"
+      description="Конвертируйте изображения между PNG, JPG, WebP и AVIF прямо в браузере."
+      badge="Локально · Canvas API"
       error={error}
+      embedded={embedded}
     >
       {!file && (
         <UploadZone
           accept="image/*"
           onFileSelect={handleSelect}
-          title="Drop your image here"
+          title="Перетащите изображение сюда"
+          subtitle="или выберите файл с устройства"
           formatsLabel="PNG, JPG, WebP, AVIF, GIF, BMP, SVG"
           maxSizeBytes={FILE_LIMITS.IMAGE_MAX}
         />

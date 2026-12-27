@@ -13,6 +13,7 @@ interface ToolWorkspaceProps {
   badge?: string;
   privacyNote?: string;
   error?: string | null;
+  embedded?: boolean;
   children: ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function ToolWorkspace({
   badge = 'Local browser processing',
   privacyNote,
   error,
+  embedded = false,
   children,
 }: ToolWorkspaceProps) {
   const { t } = useI18n();
@@ -51,9 +53,15 @@ export function ToolWorkspace({
 
       <header className="mt-4 flex flex-col gap-3 border-b border-[#1C212A] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#F2F4F7]">
-            {title}
-          </h1>
+          {embedded ? (
+            <h2 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#F2F4F7]">
+              {title}
+            </h2>
+          ) : (
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#F2F4F7]">
+              {title}
+            </h1>
+          )}
           <p className="mt-1 text-sm text-[#9098A6]">{description}</p>
         </div>
 

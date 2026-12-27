@@ -60,10 +60,10 @@ const PROFILE_META: Record<VideoQualityProfile, { label: string; hint: string; w
   },
 };
 
-export function VideoConverterPage() {
+export function VideoConverterPage({ embedded = false }: { embedded?: boolean } = {}) {
   useSeo({
-    title: 'Convert Video',
-    description: 'Change your video into MP4, WebM, MOV, or MKV locally in your browser with Fast, Balanced, and High quality profiles.',
+    title: 'Конвертер видео онлайн — MP4, WebM, MOV, MKV',
+    description: 'Конвертируйте видео между MP4, WebM, MOV и MKV локально в браузере с выбором профиля скорости и качества.',
     canonicalPath: '/video/converter',
   });
 
@@ -242,26 +242,27 @@ export function VideoConverterPage() {
   return (
     <ToolWorkspace
       category="video"
-      title="Convert Video"
-      description="Change your video into another format locally inside your browser."
-      badge="FFmpeg.wasm · Local"
+      title="Конвертер видео"
+      description="Преобразуйте видео в другой формат локально прямо в браузере."
+      badge="FFmpeg.wasm · Локально"
       error={error}
+      embedded={embedded}
     >
       {/* Engine preparation banner — separate from conversion progress */}
       {engineStatus === 'loading' && (
         <div className="flex items-center gap-2.5 rounded-lg border border-[#222730] bg-[#0F1115] px-3.5 py-2.5 text-xs text-[#C8D0DB]">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4C8DFF]" />
-          <span>Preparing video engine (cached after first load)...</span>
+          <span>Подготовка видеодвижка (кэшируется после первой загрузки)...</span>
         </div>
       )}
       {engineStatus === 'ready' && file && !processing && !result && (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-[#1E3327] bg-[#0D1611] px-3.5 py-2 text-xs text-[#86EFAC]">
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            Ready to convert
+            Готово к конвертации
           </span>
           <span className="font-[var(--font-mono)] text-[10.5px] text-[#5F6775]">
-            Engine: FFmpeg.wasm{hasWebCodecs ? ' (WebCodecs available)' : ''}
+            Engine: FFmpeg.wasm{hasWebCodecs ? ' (WebCodecs доступен)' : ''}
           </span>
         </div>
       )}
@@ -271,8 +272,8 @@ export function VideoConverterPage() {
         <UploadZone
           accept="video/*"
           onFileSelect={handleSelect}
-          title="Drop your video here"
-          subtitle="or browse files from your device"
+          title="Перетащите видео сюда"
+          subtitle="или выберите файл с устройства"
           formatsLabel="MP4, WebM, MOV, MKV, AVI"
           maxSizeBytes={FILE_LIMITS.VIDEO_FFMPEG_MAX}
         />

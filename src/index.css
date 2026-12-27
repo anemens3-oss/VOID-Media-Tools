@@ -112,6 +112,66 @@ input[type="range"].void-slider::-moz-range-thumb {
   animation: void-shimmer 1.6s linear infinite;
 }
 
+/* Smooth blue ambient live wallpaper (GPU transform-only) */
+@keyframes void-aurora-drift-1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14%, 12%, 0) scale(1.16);
+  }
+}
+
+@keyframes void-aurora-drift-2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-16%, 14%, 0) scale(0.92);
+  }
+}
+
+@keyframes void-aurora-drift-3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-10%, -14%, 0) scale(1.12);
+  }
+}
+
+@keyframes void-aurora-drift-4 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(18%, -12%, 0) scale(1.14);
+    opacity: 1;
+  }
+}
+
+.void-aurora-orb {
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.void-aurora-1 {
+  animation: void-aurora-drift-1 18s ease-in-out infinite;
+}
+
+.void-aurora-2 {
+  animation: void-aurora-drift-2 22s ease-in-out infinite;
+}
+
+.void-aurora-3 {
+  animation: void-aurora-drift-3 26s ease-in-out infinite;
+}
+
+.void-aurora-4 {
+  animation: void-aurora-drift-4 15s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -137,4 +197,10 @@ input[type="range"].void-slider::-moz-range-thumb {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #323946;
+}
+
+/* Visible keyboard focus ring across all interactive elements (a11y) */
+:focus-visible {
+  outline: 2px solid #4C8DFF;
+  outline-offset: 2px;
 }

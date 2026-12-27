@@ -27,8 +27,10 @@
 2. Подключайте скрипт `mc.yandex.ru/metrika/tag.js` **только после получения согласия** в `ConsentContext.tsx`.
 
 ## 5. Проверка canonical и `VITE_SITE_URL`
-При сборке на **Cloudflare Pages** задайте переменную окружения:
+В коде (`src/lib/seo.ts`), `public/robots.txt` и `public/sitemap.xml` по умолчанию уже указан ваш текущий адрес:
 ```env
-VITE_SITE_URL=https://<ваш-реальный-домен-или-pages.dev>
+VITE_SITE_URL=https://void-media-tools.anemens3.workers.dev
 ```
-Чтобы `<link rel="canonical">`, `og:url` и JSON-LD (`BreadcrumbList`, `FAQPage`) указывали на ваш реальный адрес. Также обновите домен в `public/robots.txt` и `public/sitemap.xml` перед публикацией.
+Если в будущем подключите собственный домен — обновите `VITE_SITE_URL` в Cloudflare Workers Builds и домен в `public/robots.txt` и `public/sitemap.xml`.
+
+> **Важно про `workers.dev`:** для бесплатного поддомена `workers.dev` подтверждение прав в Google Search Console и Яндекс Вебмастере выполняется через HTML-файл (в `public/`) или мета-тег в `index.html`. DNS-верификация доступна только на собственном домене. Индексация и позиции в поиске не гарантируются.

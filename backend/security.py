@@ -5,12 +5,14 @@ Patterns adapted from YTDL-UI (MIT License, Copyright (c) 2026 JustAyden and das
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import socket
+import ssl
 import threading
 import time
 from collections import defaultdict, deque
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 MAX_URL_LENGTH = 2048
 
@@ -116,3 +118,113 @@ class RateLimiter:
                 return False
             q.append(now)
             return True
+
+
+def _resolve_verified_public_ip(host: str, port: int) -> str:
+    """Resolve hostname once and guarantee EVERY returned IP is strictly public."""
+    try:
+        literal = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if not _is_public_ip(literal):
+            raise URLRejected("Private, loopback, and reserved IP addresses are blocked.")
+        return str(literal)
+
+    lower = host.lower().rstrip(".")
+    if lower == "localhost" or lower.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa")):
+        raise URLRejected("Private and local hostnames are blocked.")
+    try:
+        addrs = resolve_host(host, port)
+    except (socket.gaierror, UnicodeError, OSError):
+        raise URLRejected(f"Could not resolve hostname '{host}'.") from None
+    if not addrs:
+        raise URLRejected("Hostname resolved to no addresses.")
+    for addr in addrs:
+        ip = ipaddress.ip_address(addr.split("%", 1)[0])
+        if not _is_public_ip(ip):
+            raise URLRejected("URL resolves to a private or reserved IP address.")
+    return addrs[0]
+
+
+def fetch_pinned_public_to_file(
+    url: str,
+    out_path: str,
+    *,
+    allowed_host_suffix: str | None = None,
+    max_bytes: int = 50 * 1024 * 1024,
+    max_redirects: int = 3,
+    timeout: int = 30,
+) -> int:
+    """Download an HTTP(S) resource with DNS pinning (prevents DNS rebinding TOCTOU).
+
+    Resolves DNS once, rejects any non-global IP, connects directly to the verified
+    IP address (preserving TLS SNI and Host header), and re-validates every redirect.
+    """
+    current = url
+    for _ in range(max_redirects + 1):
+        parsed = urlparse(current)
+        if parsed.scheme not in ("http", "https"):
+            raise URLRejected("Only http:// and https:// URLs are supported.")
+        host = (parsed.hostname or "").rstrip(".")
+        if not host:
+            raise URLRejected("URL is missing a hostname.")
+        if allowed_host_suffix:
+            suffix = allowed_host_suffix.lower().lstrip(".")
+            lh = host.lower()
+            if lh != suffix and not lh.endswith(f".{suffix}"):
+                raise URLRejected(f"Host '{host}' is not permitted.")
+
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        pinned_ip = _resolve_verified_public_ip(host, port)
+        path = parsed.path or "/"
+        if parsed.query:
+            path = f"{path}?{parsed.query}"
+
+        raw_sock = socket.create_connection((pinned_ip, port), timeout=timeout)
+        conn: http.client.HTTPConnection | None = None
+        try:
+            if parsed.scheme == "https":
+                ctx = ssl.create_default_context()
+                tls_sock = ctx.wrap_socket(raw_sock, server_hostname=host)
+                conn = http.client.HTTPSConnection(host, port=port, timeout=timeout, context=ctx)
+                conn.sock = tls_sock
+            else:
+                conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
+                conn.sock = raw_sock
+
+            conn.request("GET", path, headers={"Host": host, "User-Agent": "Mozilla/5.0"})
+            resp = conn.getresponse()
+            if resp.status in (301, 302, 303, 307, 308):
+                loc = resp.getheader("Location")
+                if not loc:
+                    raise RuntimeError("Redirect missing Location header.")
+                current = urljoin(current, loc)
+                continue
+            if resp.status != 200:
+                raise RuntimeError(f"Upstream returned HTTP {resp.status}.")
+
+            total = 0
+            with open(out_path, "wb") as fh:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise RuntimeError("File exceeds maximum allowed size.")
+                    fh.write(chunk)
+            return total
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except OSError:
+                    pass
+            else:
+                try:
+                    raw_sock.close()
+                except OSError:
+                    pass
+
+    raise RuntimeError("Too many redirects.")

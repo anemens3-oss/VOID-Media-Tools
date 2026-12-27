@@ -8,10 +8,9 @@ export interface SeoOptions {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const DEFAULT_ORIGIN = ((import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://voidmediatools.com').replace(
-  /\/+$/,
-  '',
-);
+const DEFAULT_ORIGIN = (
+  (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://void-media-tools.anemens3.workers.dev'
+).replace(/\/+$/, '');
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
@@ -42,6 +41,8 @@ export function useSeo({ title, description, canonicalPath, noindex = false, jso
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: 'website' });
     upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: 'VOID Media Tools' });
     upsertMeta('meta[property="og:locale"]', { property: 'og:locale', content: 'ru_RU' });
+    upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: fullTitle });
+    upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description });
 
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!link) {

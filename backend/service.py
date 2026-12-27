@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
-from .security import sanitize_filename
+from .security import fetch_pinned_public_to_file, sanitize_filename, validate_public_url
 from .upscaler import (
     build_image_resolution_options,
     downscale_image_file,
@@ -38,6 +38,8 @@ from .video_upscaler import (
 
 WORK_ROOT = os.environ.get("VOID_WORK_DIR", os.path.join(os.path.dirname(__file__), "tmp_jobs"))
 MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("VOID_MAX_JOBS", "2")))
+MAX_ACTIVE_JOBS_PER_IP = max(1, int(os.environ.get("VOID_MAX_JOBS_PER_IP", "2")))
+MAX_IMAGE_DIM = 4096
 JOB_TTL_SECONDS = max(60, int(os.environ.get("VOID_JOB_TTL", "900")))  # 15 min
 MAX_FILESIZE_BYTES = int(os.environ.get("VOID_MAX_BYTES", str(500 * 1024 * 1024)))  # 500 MB
 ANALYZE_TIMEOUT = 45
@@ -369,6 +371,7 @@ class Job:
     audio_bitrate: int | None
     title: str
     work_dir: str
+    client_ip: str = "unknown"
     status: str = "queued"  # queued | downloading | merging | completed | cancelled | error
     progress: float = 0.0
     speed: str | None = None
@@ -402,6 +405,11 @@ class Job:
 class JobManager:
     def __init__(self) -> None:
         os.makedirs(WORK_ROOT, exist_ok=True)
+        # Clean up orphaned work directories left behind after a crash or restart
+        for entry in os.listdir(WORK_ROOT):
+            full = os.path.join(WORK_ROOT, entry)
+            if os.path.isdir(full):
+                shutil.rmtree(full, ignore_errors=True)
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
         self._sem = threading.Semaphore(MAX_CONCURRENT_JOBS)
@@ -411,6 +419,30 @@ class JobManager:
         with self._lock:
             return sum(1 for j in self._jobs.values() if j.status in ("queued", "downloading", "merging"))
 
+    def shutdown(self) -> None:
+        """Gracefully terminate all active subprocesses and clean temporary directories."""
+        with self._lock:
+            active = [j for j in self._jobs.values() if j.status in ("queued", "downloading", "merging")]
+            for j in active:
+                j.cancel_event.set()
+                j.status = "cancelled"
+                j.stage = "Cancelled"
+                j.finished_at = time.time()
+        for j in active:
+            proc = j.proc
+            if proc and proc.poll() is None:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+                except OSError:
+                    pass
+            shutil.rmtree(j.work_dir, ignore_errors=True)
+
     def create(
         self,
         url: str,
@@ -418,20 +450,45 @@ class JobManager:
         audio_format: str | None = None,
         audio_bitrate: int | None = None,
         title: str = "",
+        client_ip: str = "unknown",
     ) -> Job:
-        job_id = secrets.token_urlsafe(12)
-        work_dir = os.path.join(WORK_ROOT, job_id)
-        os.makedirs(work_dir, exist_ok=True)
-        job = Job(
-            id=job_id,
-            url=url,
-            format_id=format_id,
-            audio_format=audio_format,
-            audio_bitrate=audio_bitrate,
-            title=title or "void-media",
-            work_dir=work_dir,
-        )
         with self._lock:
+            # Deduplicate identical active job from the same client
+            for existing in self._jobs.values():
+                if (
+                    existing.status in ("queued", "downloading", "merging")
+                    and existing.client_ip == client_ip
+                    and existing.url == url
+                    and existing.format_id == format_id
+                    and existing.audio_format == audio_format
+                    and existing.audio_bitrate == audio_bitrate
+                ):
+                    return existing
+            # Enforce per-IP active job cap
+            ip_active = sum(
+                1
+                for existing in self._jobs.values()
+                if existing.client_ip == client_ip
+                and existing.status in ("queued", "downloading", "merging")
+            )
+            if ip_active >= MAX_ACTIVE_JOBS_PER_IP:
+                raise RuntimeError(
+                    f"Достигнут лимит активных задач ({MAX_ACTIVE_JOBS_PER_IP}). Дождитесь завершения или отмените текущую."
+                )
+
+            job_id = secrets.token_urlsafe(12)
+            work_dir = os.path.join(WORK_ROOT, job_id)
+            os.makedirs(work_dir, exist_ok=True)
+            job = Job(
+                id=job_id,
+                url=url,
+                format_id=format_id,
+                audio_format=audio_format,
+                audio_bitrate=audio_bitrate,
+                title=title or "void-media",
+                work_dir=work_dir,
+                client_ip=client_ip,
+            )
             self._jobs[job_id] = job
         threading.Thread(target=self._run, args=(job,), daemon=True).start()
         return job
@@ -501,6 +558,16 @@ class JobManager:
                     target_w, target_h = (int(x) for x in dims_part.lower().split("x"))
 
                 try:
+                    # SSRF guard: always validate embedded Pinterest image URL and restrict host
+                    img_url = validate_public_url(img_url)
+                    img_host = (urlparse(img_url).hostname or "").lower()
+                    if img_host != "pinimg.com" and not img_host.endswith(".pinimg.com"):
+                        raise ValueError("Разрешены только изображения с серверов Pinterest (pinimg.com).")
+                    if mode in ("resize", "ai") and not (
+                        16 <= target_w <= MAX_IMAGE_DIM and 16 <= target_h <= MAX_IMAGE_DIM
+                    ):
+                        raise ValueError("Недопустимое целевое разрешение изображения.")
+
                     ext = os.path.splitext(urlparse(img_url).path)[1] or ".jpg"
                     orig_path = os.path.join(job.work_dir, f"source{ext}")
                     out_path = os.path.join(job.work_dir, f"output{ext}")
@@ -508,10 +575,14 @@ class JobManager:
                     job.status = "downloading"
                     job.progress = 10.0
                     job.stage = "Скачивание оригинала"
-                    req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-                    with urllib.request.urlopen(req, timeout=30) as resp, open(orig_path, "wb") as fh:
-                        shutil.copyfileobj(resp, fh)
-                    if os.path.getsize(orig_path) == 0:
+                    downloaded = fetch_pinned_public_to_file(
+                        img_url,
+                        orig_path,
+                        allowed_host_suffix="pinimg.com",
+                        max_bytes=50 * 1024 * 1024,
+                        timeout=30,
+                    )
+                    if downloaded == 0:
                         raise RuntimeError("Скачанный файл пуст.")
 
                     if mode == "original":
@@ -559,6 +630,7 @@ class JobManager:
                         job.status = "error"
                         job.error = str(exc) if mode == "ai" else f"Не удалось обработать изображение: {exc}"
                         job.finished_at = time.time()
+                    shutil.rmtree(job.work_dir, ignore_errors=True)
                 return
 
             # Pinterest AI Video Upscaling (download original -> batch Real-ESRGAN -> FFmpeg assemble + audio restore)

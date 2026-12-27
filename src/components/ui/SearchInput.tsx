@@ -18,7 +18,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="h-12 w-full rounded-2xl border border-[#252B34] bg-[#101216] pl-11 pr-20 text-sm text-[#F4F6F8] placeholder-[#626B78] transition-all duration-150 focus:border-[#4C8DFF]/70 focus:bg-[#13171D] focus:outline-none focus:ring-4 focus:ring-[#4C8DFF]/10"
+          className="h-12 w-full rounded-2xl border border-[#252B34] bg-[#101216] pl-11 pr-11 sm:pr-14 text-[13px] text-[#F4F6F8] placeholder-[#626B78] transition-all duration-150 focus:border-[#4C8DFF]/70 focus:bg-[#13171D] focus:outline-none focus:ring-4 focus:ring-[#4C8DFF]/10"
           {...props}
         />
         <div className="absolute right-3 flex items-center gap-1.5">

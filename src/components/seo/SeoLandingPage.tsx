@@ -1,11 +1,19 @@
+import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
 import type { SeoLandingConfig } from '@/data/seoPages';
 import { getCanonicalOrigin, useSeo } from '@/lib/seo';
 import { ImportMediaPage } from '@/pages/ImportMediaPage';
-import { VideoConverterPage } from '@/pages/tools/VideoConverterPage';
-import { AudioExtractorPage } from '@/pages/tools/AudioExtractorPage';
-import { ImageConverterPage } from '@/pages/tools/ImageConverterPage';
+
+const VideoConverterPage = lazy(() =>
+  import('@/pages/tools/VideoConverterPage').then((m) => ({ default: m.VideoConverterPage })),
+);
+const AudioExtractorPage = lazy(() =>
+  import('@/pages/tools/AudioExtractorPage').then((m) => ({ default: m.AudioExtractorPage })),
+);
+const ImageConverterPage = lazy(() =>
+  import('@/pages/tools/ImageConverterPage').then((m) => ({ default: m.ImageConverterPage })),
+);
 
 function renderRealTool(toolType: SeoLandingConfig['toolType']) {
   switch (toolType) {
@@ -46,11 +54,11 @@ function renderRealTool(toolType: SeoLandingConfig['toolType']) {
       );
     case 'video-converter':
     case 'mov-to-mp4':
-      return <VideoConverterPage />;
+      return <VideoConverterPage embedded />;
     case 'mp4-to-mp3':
-      return <AudioExtractorPage />;
+      return <AudioExtractorPage embedded />;
     case 'image-converter':
-      return <ImageConverterPage />;
+      return <ImageConverterPage embedded />;
   }
 }
 
@@ -69,6 +77,21 @@ export function SeoLandingPage({ config }: { config: SeoLandingConfig }) {
           { '@type': 'ListItem', position: 1, name: 'Главная', item: `${origin}/` },
           { '@type': 'ListItem', position: 2, name: config.breadcrumbLabel, item: `${origin}${config.path}` },
         ],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: config.h1,
+        description: config.description,
+        url: `${origin}${config.path}`,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'ru',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'RUB',
+        },
       },
       {
         '@context': 'https://schema.org',
@@ -101,7 +124,15 @@ export function SeoLandingPage({ config }: { config: SeoLandingConfig }) {
 
       {/* Реальный работающий инструмент */}
       <section className="rounded-2xl border border-[#1E242E] bg-[#0B0D10]/50 px-2 sm:px-4">
-        {renderRealTool(config.toolType)}
+        <Suspense
+          fallback={
+            <div className="flex min-h-[220px] items-center justify-center">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#252B34] border-t-[#4C8DFF]" />
+            </div>
+          }
+        >
+          {renderRealTool(config.toolType)}
+        </Suspense>
       </section>
 
       {/* Пошаговая инструкция и возможности */}

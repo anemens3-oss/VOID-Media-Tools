@@ -29,11 +29,11 @@ export function CookiesPage() {
           1. Необходимые локальные данные
         </h2>
         <p>
-          Для базовой работы сайта мы используем только локальное хранилище браузера (`localStorage`):
+          Для базовой работы сайта мы используем только локальное хранилище браузера (<code className="font-[var(--font-mono)] text-xs text-[#E2E8F0]">localStorage</code>):
         </p>
         <ul className="list-disc pl-5 space-y-1 text-[#969DA8]">
-          <li>`void_cookie_consent_v1` — ваш выбор согласия на cookies и рекламные скрипты.</li>
-          <li>Выбранный язык интерфейса (`ru` / `en`).</li>
+          <li><code className="font-[var(--font-mono)] text-xs text-[#E2E8F0]">void_cookie_consent_v1</code> — ваш выбор согласия на cookies и рекламные скрипты.</li>
+          <li>Выбранный язык интерфейса (<code className="font-[var(--font-mono)] text-xs text-[#E2E8F0]">ru</code> / <code className="font-[var(--font-mono)] text-xs text-[#E2E8F0]">en</code>).</li>
           <li>Локальная история недавно проанализированных ссылок (хранится только у вас в браузере, можно очистить в любой момент).</li>
         </ul>
       </section>
@@ -43,7 +43,7 @@ export function CookiesPage() {
           2. Рекламные технологии (Рекламная сеть Яндекса)
         </h2>
         <p>
-          Для пользователей из ЕС и других регионов, где требуется предварительное согласие, официальный скрипт Рекламной сети Яндекса (`yandex.ru/ads/system/context.js`) <strong>не загружается</strong> до вашего явного согласия. При разрешении рекламы Яндекс может использовать собственные идентификаторы и файлы cookies в соответствии со своей{' '}
+          Для пользователей из ЕС и других регионов, где требуется предварительное согласие, официальный скрипт Рекламной сети Яндекса (<code className="font-[var(--font-mono)] text-xs text-[#E2E8F0]">yandex.ru/ads/system/context.js</code>) <strong>не загружается</strong> до вашего явного согласия. При разрешении рекламы Яндекс может использовать собственные идентификаторы и файлы cookies в соответствии со своей{' '}
           <a
             href="https://yandex.ru/legal/confidential/"
             target="_blank"

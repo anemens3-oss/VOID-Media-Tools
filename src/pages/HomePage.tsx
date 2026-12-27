@@ -11,18 +11,26 @@ import { PlatformIcon } from '@/components/ui/PlatformIcon';
 import { ImportMediaPage } from '@/pages/ImportMediaPage';
 import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
 import { YANDEX_ADS_HOME_BLOCK_ID } from '@/config/ads';
-import { useSeo } from '@/lib/seo';
+import { useSeo, getCanonicalOrigin } from '@/lib/seo';
 
 type FilterValue = 'all' | ToolCategory;
 
 export function HomePage() {
   const { lang, t } = useI18n();
 
+  const origin = getCanonicalOrigin();
   useSeo({
     title: 'VOID Media Tools — Скачивайте медиа без лишних действий',
     description:
       'Видео, музыка и изображения из YouTube, YouTube Music и Pinterest в доступном оригинальном качестве.',
     canonicalPath: '/',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'VOID Media Tools',
+      url: `${origin}/`,
+      inLanguage: 'ru',
+    },
   });
 
   const [query, setQuery] = useState('');
@@ -61,6 +69,7 @@ export function HomePage() {
       <section className="mx-auto max-w-[760px] space-y-6">
         <ImportMediaPage
           embedded
+          isMainHeading
           customTitle={
             lang === 'ru'
               ? 'Скачивайте медиа без лишних действий'
@@ -111,14 +120,14 @@ export function HomePage() {
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder={t.home.searchPlaceholder}
+              placeholder={lang === 'ru' ? 'Поиск инструментов...' : 'Search tools...'}
               shortcutHint="⌘K"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-b border-[#1D2129]">
-          <div className="flex items-center gap-5 overflow-x-auto" role="tablist" aria-label="Фильтр инструментов">
+        <div className="flex items-center justify-between gap-3 border-b border-[#1D2129]">
+          <div className="flex items-center gap-3.5 sm:gap-5 overflow-x-auto" role="tablist" aria-label="Фильтр инструментов">
             {filters.map((f) => {
               const active = filter === f.value;
               return (
@@ -128,7 +137,7 @@ export function HomePage() {
                   type="button"
                   aria-selected={active}
                   onClick={() => setFilter(f.value)}
-                  className={`relative pb-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`relative pb-3 text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     active ? 'text-[#F4F6F8]' : 'text-[#9098A6] hover:text-[#F4F6F8]'
                   }`}
                 >
@@ -138,7 +147,7 @@ export function HomePage() {
               );
             })}
           </div>
-          <span className="pb-3 font-[var(--font-mono)] text-[11px] text-[#5F6775] shrink-0">
+          <span className="hidden sm:inline pb-3 font-[var(--font-mono)] text-[11px] text-[#5F6775] shrink-0">
             {filteredTools.length} {filteredTools.length === 1 ? t.home.toolSingular : t.home.toolPlural}
           </span>
         </div>

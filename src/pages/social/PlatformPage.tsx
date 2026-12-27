@@ -69,18 +69,18 @@ export function PlatformPage({ platformId }: { platformId: PlatformInfo['id'] })
         <h2 className="pt-4 text-xs font-medium uppercase tracking-[0.1em] text-[#5F6775]">
           Полезные инструменты для {platform.name}
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {recommended.map((tool) => {
             const loc = TOOL_TRANSLATIONS[tool.id];
             return (
               <Link
                 key={tool.id}
                 to={tool.route}
-                className="group flex items-center justify-between gap-2.5 rounded-lg border border-[#222730] bg-[#101216] px-3.5 py-3 transition-colors hover:border-[#374050] hover:bg-[#171A20]"
+                className="group flex items-center justify-between gap-2.5 rounded-lg border border-[#222730] bg-[#101216] px-4 py-3 transition-colors hover:border-[#374050] hover:bg-[#171A20]"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ToolIcon name={tool.icon} className="h-4 w-4 text-[#9098A6] group-hover:text-[#4C8DFF] shrink-0" />
-                  <span className="truncate text-[13px] font-medium text-[#F2F4F7]">
+                  <span className="text-[13px] font-medium text-[#F2F4F7]">
                     {loc?.name ?? tool.name}
                   </span>
                 </div>
