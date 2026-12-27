@@ -15,6 +15,8 @@ import { ImageResizerPage } from '@/pages/tools/ImageResizerPage';
 import { ImageCropperPage } from '@/pages/tools/ImageCropperPage';
 import { ThumbnailExtractorPage } from '@/pages/tools/ThumbnailExtractorPage';
 import { ImageDownloaderPage } from '@/pages/tools/ImageDownloaderPage';
+import { BatchImagePage } from '@/pages/tools/BatchImagePage';
+import { ImageMetadataPage } from '@/pages/tools/ImageMetadataPage';
 
 // Audio Tools
 import { AudioConverterPage } from '@/pages/tools/AudioConverterPage';
@@ -71,6 +73,8 @@ export function App() {
           <Route path="/images/cropper" element={<ImageCropperPage />} />
           <Route path="/images/thumbnail-extractor" element={<ThumbnailExtractorPage />} />
           <Route path="/images/downloader" element={<ImageDownloaderPage />} />
+          <Route path="/images/batch" element={<BatchImagePage />} />
+          <Route path="/images/metadata" element={<ImageMetadataPage />} />
 
           {/* Social media compatibility */}
           <Route path="/social" element={<SocialHubPage />} />

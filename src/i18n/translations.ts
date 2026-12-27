@@ -89,6 +89,16 @@ export const TOOL_TRANSLATIONS: Record<
     description: 'Загрузите разрешённое изображение по прямой ссылке с предпросмотром.',
     flowLabel: 'Прямая ссылка → Изображение',
   },
+  'image-batch': {
+    name: 'Пакетная обработка фото',
+    description: 'Конвертация, сжатие и ресайз сразу многих фото с выгрузкой в ZIP.',
+    flowLabel: 'Много фото → ZIP',
+  },
+  'image-metadata': {
+    name: 'Метаданные и EXIF',
+    description: 'Проверка EXIF/XMP/цвета и сохранение копии без личных метаданных.',
+    flowLabel: 'Фото → Чистая копия',
+  },
 };
 
 export const PLATFORM_TRANSLATIONS: Record<
