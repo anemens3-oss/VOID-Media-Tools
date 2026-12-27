@@ -18,6 +18,15 @@ import { Button } from '@/components/ui/Button';
 import { AdvancedSection } from '@/components/ui/SettingsPanel';
 import { ResultPanel } from '@/components/ui/ResultPanel';
 import { downloaderEngine } from '@/lib/downloader/engine';
+import {
+  backendAnalyze,
+  backendCancelJob,
+  backendGetJob,
+  backendJobFileUrl,
+  backendStartDownload,
+  isBackendConfigured,
+  type BackendJob,
+} from '@/lib/downloader/backendClient';
 import { clearHistory, loadHistory, saveHistoryEntry } from '@/lib/downloader/history';
 import type {
   AnalysisResult,
@@ -47,10 +56,12 @@ export function ImportMediaPage() {
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [dlProgress, setDlProgress] = useState<DownloadProgress | null>(null);
+  const [backendJob, setBackendJob] = useState<BackendJob | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
 
   const analyzeAbortRef = useRef<AbortController | null>(null);
   const downloadAbortRef = useRef<AbortController | null>(null);
+  const jobPollRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [result, setResult] = useState<{
@@ -108,6 +119,63 @@ export function ImportMediaPage() {
       setAnalyzeStatus(
         lang === 'ru' ? 'Анализ медиа и доступных форматов...' : 'Analyzing media and available formats...',
       );
+
+      // If optional FastAPI + yt-dlp backend is configured, use it for real platform metadata & formats
+      if (isBackendConfigured() && detection.providerId !== 'direct') {
+        const bRes = await backendAnalyze(target, controller.signal);
+        const mappedFormats: MediaFormatOption[] = bRes.formats.map((f) => ({
+          id: `backend:${f.id}`,
+          label: `${f.qualityLabel} ${f.container}`,
+          qualityLabel: f.qualityLabel,
+          container: f.container,
+          mimeType: f.mimeType,
+          resolution: f.resolution ?? undefined,
+          fps: f.fps ?? undefined,
+          videoCodec: f.videoCodec ?? undefined,
+          audioCodec: f.audioCodec ?? undefined,
+          estimatedSizeBytes: f.estimatedSizeBytes ?? undefined,
+          hasAudio: f.hasAudio,
+          hasVideo: f.hasVideo,
+          requiresMuxing: f.requiresMuxing,
+          isOriginal: f.isOriginal,
+          url: target,
+          fileName: `${bRes.title}.${f.container.toLowerCase()}`,
+        }));
+        const res: AnalysisResult = {
+          detection,
+          capabilities: {
+            directDownload: mappedFormats.length > 0,
+            supportsQualitySelection: mappedFormats.length > 1,
+            supportsOriginalPreservation: true,
+            requiresOfficialExport: false,
+            neverCollectsCookies: true,
+            note: `Analyzed via backend (${bRes.extractor}).`,
+          },
+          status: mappedFormats.length > 0 ? 'ready' : 'error',
+          title: bRes.title,
+          summary: mappedFormats.length > 0
+            ? `${bRes.uploader ? `${bRes.uploader} · ` : ''}${mappedFormats.length} formats returned by backend.`
+            : 'No downloadable formats returned.',
+          formats: mappedFormats,
+          nextSteps: [],
+          previewUrl: bRes.thumbnail ?? undefined,
+          durationSec: bRes.duration ?? undefined,
+          analyzedAt: Date.now(),
+        };
+        setAnalysis(res);
+        setHistory(
+          saveHistoryEntry({
+            url: target,
+            sourceName: bRes.extractor || detection.sourceName,
+            subtype: detection.subtype,
+            providerId: detection.providerId,
+            status: res.status,
+            timestamp: Date.now(),
+          }),
+        );
+        return;
+      }
+
       const res = await downloaderEngine.analyze(target, controller.signal);
 
       setAnalyzeStatus(lang === 'ru' ? 'Подготовка вариантов загрузки...' : 'Preparing download options...');
@@ -157,6 +225,69 @@ export function ImportMediaPage() {
     setError(null);
     setDownloadingId(format.id);
     setDlProgress(null);
+    setBackendJob(null);
+
+    // Backend yt-dlp job workflow (when format came from POST /api/analyze)
+    if (format.id.startsWith('backend:')) {
+      const rawFormatId = format.id.replace(/^backend:/, '');
+      try {
+        const job = await backendStartDownload({
+          url: format.url,
+          formatId: format.hasVideo ? rawFormatId : undefined,
+          audioFormat: !format.hasVideo && ['mp3', 'm4a', 'opus', 'wav', 'flac'].includes(format.container.toLowerCase())
+            ? (format.container.toLowerCase() as 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac')
+            : undefined,
+          title: analysis?.title || 'void-media',
+        });
+        setBackendJob(job);
+
+        const poll = async () => {
+          try {
+            const latest = await backendGetJob(job.id);
+            setBackendJob(latest);
+            setDlProgress({
+              loadedBytes: 0,
+              totalBytes: 0,
+              percent: latest.progress,
+              speedBps: 0,
+              remainingBytes: 0,
+              indeterminate: latest.status === 'queued' || latest.status === 'merging',
+            });
+
+            if (latest.status === 'completed') {
+              if (jobPollRef.current) window.clearInterval(jobPollRef.current);
+              jobPollRef.current = null;
+              setDownloadingId(null);
+              const fileUrl = backendJobFileUrl(latest.id);
+              const a = document.createElement('a');
+              a.href = fileUrl;
+              a.download = latest.fileName || format.fileName;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            } else if (latest.status === 'error' || latest.status === 'cancelled') {
+              if (jobPollRef.current) window.clearInterval(jobPollRef.current);
+              jobPollRef.current = null;
+              setDownloadingId(null);
+              setError(latest.error || (latest.status === 'cancelled' ? 'Download cancelled.' : 'Download failed.'));
+            }
+          } catch (err) {
+            if (jobPollRef.current) window.clearInterval(jobPollRef.current);
+            jobPollRef.current = null;
+            setDownloadingId(null);
+            setError(err instanceof Error ? err.message : 'Lost connection to backend job.');
+          }
+        };
+
+        jobPollRef.current = window.setInterval(() => void poll(), 1000);
+        void poll();
+      } catch (err) {
+        setDownloadingId(null);
+        setError(err instanceof Error ? err.message : 'Failed to start backend download.');
+      }
+      return;
+    }
+
     const controller = new AbortController();
     downloadAbortRef.current = controller;
 
@@ -321,7 +452,19 @@ export function ImportMediaPage() {
               )}
               <button
                 type="button"
-                onClick={() => downloadAbortRef.current?.abort()}
+                onClick={() => {
+                  if (jobPollRef.current) {
+                    window.clearInterval(jobPollRef.current);
+                    jobPollRef.current = null;
+                  }
+                  if (backendJob) {
+                    void backendCancelJob(backendJob.id);
+                    setBackendJob(null);
+                    setDownloadingId(null);
+                  } else {
+                    downloadAbortRef.current?.abort();
+                  }
+                }}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#252B34] bg-[#151920] text-[#969DA8] hover:text-[#F4F6F8] cursor-pointer"
                 aria-label="Cancel download"
               >
