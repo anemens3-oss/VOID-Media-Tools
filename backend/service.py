@@ -19,8 +19,10 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlparse
 
 from .security import sanitize_filename
 
@@ -165,26 +167,161 @@ def extract_formats(info: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
+def _is_youtube_music_url(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host == "music.youtube.com"
+
+
+def _is_pinterest_url(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host == "pinterest.com" or host.endswith(".pinterest.com") or host == "pin.it"
+
+
+def _fetch_pinterest_image_pin(url: str) -> dict[str, Any] | None:
+    """Extract original public image URL from a Pinterest image pin (no auth/cookies)."""
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        html = resp.read().decode("utf-8", errors="ignore")
+
+    # Prefer original high-resolution pinimg URL, excluding static UI sprites/icons
+    og_img = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
+    og_title = re.search(r'<meta[^>]+property="og:title"[^>]+content="([^"]+)"', html)
+
+    img_url = None
+    if og_img and "i.pinimg.com" in og_img.group(1):
+        candidate = og_img.group(1)
+        # Upgrade standard 736x/564x/236x og:image path to /originals/ only if HEAD confirms it exists
+        if "/originals/" not in candidate:
+            orig_candidate = re.sub(r"https://i\.pinimg\.com/[^/]+/", "https://i.pinimg.com/originals/", candidate)
+            try:
+                head = urllib.request.Request(orig_candidate, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(head, timeout=10) as hresp:
+                    if hresp.status == 200 and (hresp.headers.get("Content-Type") or "").startswith("image/"):
+                        img_url = orig_candidate
+            except Exception:
+                img_url = candidate
+        else:
+            img_url = candidate
+
+    if not img_url:
+        matches = re.findall(r'https://i\.pinimg\.com/originals/[a-f0-9/]+\.(?:jpg|jpeg|png|webp)', html)
+        if matches:
+            img_url = matches[-1]
+
+    if not img_url:
+        return None
+
+    size = None
+    ext = (os.path.splitext(urlparse(img_url).path)[1] or ".jpg").lstrip(".").lower()
+    if ext == "jpeg":
+        ext = "jpg"
+    mime = f"image/{'jpeg' if ext == 'jpg' else ext}"
+    try:
+        head = urllib.request.Request(img_url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(head, timeout=10) as hresp:
+            cl = hresp.headers.get("Content-Length")
+            if cl and cl.isdigit():
+                size = int(cl)
+            ct = (hresp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ct.startswith("image/"):
+                mime = ct
+    except Exception:
+        pass
+
+    title = og_title.group(1).strip() if og_title else "Pinterest изображение"
+    return {
+        "title": title,
+        "thumbnail": img_url,
+        "duration": None,
+        "uploader": "Pinterest",
+        "extractor": "Pinterest",
+        "webpageUrl": url,
+        "formats": [
+            {
+                "id": f"pin-image:{img_url}",
+                "kind": "image",
+                "qualityLabel": "Оригинал (изображение)",
+                "container": ext.upper(),
+                "mimeType": mime,
+                "resolution": None,
+                "fps": None,
+                "videoCodec": None,
+                "audioCodec": None,
+                "estimatedSizeBytes": size,
+                "hasAudio": False,
+                "hasVideo": False,
+                "requiresMuxing": False,
+                "isOriginal": True,
+            }
+        ],
+    }
+
+
+def _mp3_bitrate_options(duration: float | None) -> list[dict[str, Any]]:
+    options: list[dict[str, Any]] = []
+    for kbps in (320, 256, 192, 128):
+        est = int((kbps * 1000 * duration) / 8) if duration and duration > 0 else None
+        options.append({
+            "id": f"mp3-{kbps}",
+            "kind": "audio",
+            "qualityLabel": f"MP3 · {kbps} кбит/с",
+            "container": "MP3",
+            "mimeType": "audio/mpeg",
+            "resolution": None,
+            "fps": None,
+            "videoCodec": None,
+            "audioCodec": f"mp3 ({kbps} kbps)",
+            "estimatedSizeBytes": est,
+            "hasAudio": True,
+            "hasVideo": False,
+            "requiresMuxing": False,
+            "isOriginal": False,
+        })
+    return options
+
+
 def analyze_url(url: str) -> dict[str, Any]:
     ytdlp_bin = detect_binary("yt-dlp")
     if not ytdlp_bin:
         raise RuntimeError("yt-dlp is not installed on the backend server.")
 
+    is_ym = _is_youtube_music_url(url)
+    is_pin = _is_pinterest_url(url)
+
+    if is_ym and not detect_binary("ffmpeg"):
+        raise RuntimeError("Для конвертации YouTube Music в MP3 требуется FFmpeg на сервере.")
+
     cmd = [ytdlp_bin, "--no-playlist", "--no-warnings", *_js_runtime_args(), "-j", url]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=ANALYZE_TIMEOUT)
     if res.returncode != 0:
-        err = (res.stderr or "").strip().splitlines()
-        raise ValueError(err[-1] if err else "Failed to inspect URL metadata.")
+        err_text = (res.stderr or "").strip()
+        # Pinterest image pins cause yt-dlp to emit "No video formats found!"
+        if is_pin and "No video formats found" in err_text:
+            pin_img = _fetch_pinterest_image_pin(url)
+            if pin_img:
+                return pin_img
+            raise ValueError("Это изображение или неподдерживаемый тип пина Pinterest: не удалось получить оригинальный файл.")
+        if is_pin:
+            raise ValueError("Pinterest временно не предоставил доступ к медиа или этот тип публикации не поддерживается.")
+        err_lines = err_text.splitlines()
+        raise ValueError(err_lines[-1] if err_lines else "Не удалось получить информацию о ссылке.")
 
     info = parse_ytdlp_json(res.stdout)
+    formats = _mp3_bitrate_options(info.get("duration")) if is_ym else extract_formats(info)
     return {
         "title": info.get("title") or "Untitled media",
         "thumbnail": info.get("thumbnail"),
         "duration": info.get("duration"),
-        "uploader": info.get("uploader") or info.get("channel"),
-        "extractor": info.get("extractor_key") or info.get("extractor") or "Unknown",
+        "uploader": info.get("uploader") or info.get("channel") or info.get("artist"),
+        "extractor": "YouTube Music" if is_ym else (info.get("extractor_key") or info.get("extractor") or "Unknown"),
         "webpageUrl": info.get("webpage_url") or url,
-        "formats": extract_formats(info),
+        "formats": formats,
     }
 
 
@@ -194,6 +331,7 @@ class Job:
     url: str
     format_id: str | None
     audio_format: str | None
+    audio_bitrate: int | None
     title: str
     work_dir: str
     status: str = "queued"  # queued | downloading | merging | completed | cancelled | error
@@ -238,7 +376,14 @@ class JobManager:
         with self._lock:
             return sum(1 for j in self._jobs.values() if j.status in ("queued", "downloading", "merging"))
 
-    def create(self, url: str, format_id: str | None = None, audio_format: str | None = None, title: str = "") -> Job:
+    def create(
+        self,
+        url: str,
+        format_id: str | None = None,
+        audio_format: str | None = None,
+        audio_bitrate: int | None = None,
+        title: str = "",
+    ) -> Job:
         job_id = secrets.token_urlsafe(12)
         work_dir = os.path.join(WORK_ROOT, job_id)
         os.makedirs(work_dir, exist_ok=True)
@@ -247,6 +392,7 @@ class JobManager:
             url=url,
             format_id=format_id,
             audio_format=audio_format,
+            audio_bitrate=audio_bitrate,
             title=title or "void-media",
             work_dir=work_dir,
         )
@@ -294,6 +440,33 @@ class JobManager:
         with self._sem:
             if job.cancel_event.is_set():
                 return
+
+            # Direct Pinterest image download (original file, zero re-encoding)
+            if job.format_id and job.format_id.startswith("pin-image:"):
+                img_url = job.format_id[len("pin-image:"):]
+                try:
+                    job.status = "downloading"
+                    job.stage = "Загрузка изображения"
+                    ext = os.path.splitext(urlparse(img_url).path)[1] or ".jpg"
+                    out_path = os.path.join(job.work_dir, f"output{ext}")
+                    req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+                    with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as fh:
+                        shutil.copyfileobj(resp, fh)
+                    if os.path.getsize(out_path) == 0:
+                        raise RuntimeError("Скачанный файл пуст.")
+                    job.file_path = out_path
+                    job.file_size = os.path.getsize(out_path)
+                    job.file_name = f"{sanitize_filename(job.title)}{ext}"
+                    job.progress = 100.0
+                    job.status = "completed"
+                    job.stage = "Готово"
+                    job.finished_at = time.time()
+                except Exception as exc:
+                    job.status = "error"
+                    job.error = f"Не удалось скачать оригинальное изображение: {exc}"
+                    job.finished_at = time.time()
+                return
+
             out_tpl = os.path.join(job.work_dir, "output.%(ext)s")
             cmd = [
                 ytdlp_bin,
@@ -306,9 +479,33 @@ class JobManager:
                 out_tpl,
             ]
 
-            if job.audio_format:
+            is_mp3_job = (
+                job.audio_format == "mp3"
+                or _is_youtube_music_url(job.url)
+                or (job.format_id is not None and job.format_id.startswith("mp3-"))
+            )
+            if is_mp3_job:
+                if not detect_binary("ffmpeg"):
+                    job.status = "error"
+                    job.error = "FFmpeg не найден на сервере — конвертация в MP3 невозможна."
+                    job.finished_at = time.time()
+                    return
+                bitrate = job.audio_bitrate
+                if not bitrate and job.format_id and job.format_id.startswith("mp3-"):
+                    try:
+                        bitrate = int(job.format_id.split("-")[1])
+                    except ValueError:
+                        bitrate = 192
+                bitrate = bitrate if bitrate in (128, 192, 256, 320) else 192
+                cmd += [
+                    "-f", "bestaudio/best",
+                    "--extract-audio",
+                    "--audio-format", "mp3",
+                    "--audio-quality", f"{bitrate}K",
+                    "--embed-metadata",
+                ]
+            elif job.audio_format:
                 if job.format_id:
-                    # Prefer selected format; fall back cleanly to bestaudio and convert via FFmpeg if needed
                     cmd += ["-f", f"{job.format_id}/bestaudio/best", "-x", "--audio-format", job.audio_format.lower()]
                 else:
                     cmd += ["-x", "--audio-format", job.audio_format.lower()]

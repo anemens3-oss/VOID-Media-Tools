@@ -244,13 +244,25 @@ export function ImportMediaPage({
     // Backend yt-dlp job workflow (when format came from POST /api/analyze)
     if (format.id.startsWith('backend:')) {
       const rawFormatId = format.id.replace(/^backend:/, '');
+      const isMp3Option = rawFormatId.startsWith('mp3-');
+      const isPinImage = rawFormatId.startsWith('pin-image:');
+      const parsedBitrate = isMp3Option ? Number(rawFormatId.split('-')[1]) : NaN;
+      const validBitrate =
+        parsedBitrate === 128 || parsedBitrate === 192 || parsedBitrate === 256 || parsedBitrate === 320
+          ? (parsedBitrate as 128 | 192 | 256 | 320)
+          : undefined;
       try {
         const job = await backendStartDownload({
           url: format.url,
           formatId: rawFormatId,
-          audioFormat: !format.hasVideo && ['mp3', 'm4a', 'opus', 'wav', 'flac'].includes(format.container.toLowerCase())
-            ? (format.container.toLowerCase() as 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac')
-            : undefined,
+          audioFormat: isPinImage
+            ? undefined
+            : isMp3Option
+              ? 'mp3'
+              : !format.hasVideo && ['mp3', 'm4a', 'opus', 'wav', 'flac'].includes(format.container.toLowerCase())
+                ? (format.container.toLowerCase() as 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac')
+                : undefined,
+          audioBitrate: validBitrate,
           title: analysis?.title || 'void-media',
         });
         setBackendJob(job);
@@ -541,7 +553,9 @@ export function ImportMediaPage({
         <section className="mt-8 rounded-xl border border-[#252B34] bg-[#101216] overflow-hidden animate-void-fade-up">
           {/* Header summary */}
           <div className="flex items-start gap-4 border-b border-[#1E242E] p-4 sm:p-5">
-            {analysis.previewUrl && analysis.detection.mediaKind === 'image' && (
+            {analysis.previewUrl &&
+              (analysis.detection.mediaKind === 'image' ||
+                analysis.formats.some((f) => f.id.startsWith('backend:pin-image:') || f.id.startsWith('backend:mp3-'))) && (
               <img
                 src={analysis.previewUrl}
                 alt={analysis.title}

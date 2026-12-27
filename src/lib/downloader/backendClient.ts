@@ -13,7 +13,7 @@ export interface BackendHealth {
 
 export interface BackendAnalyzeFormat {
   id: string;
-  kind: 'video' | 'audio';
+  kind: 'video' | 'audio' | 'image';
   qualityLabel: string;
   container: string;
   mimeType: string;
@@ -86,6 +86,7 @@ export async function backendStartDownload(params: {
   url: string;
   formatId?: string;
   audioFormat?: 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac';
+  audioBitrate?: 128 | 192 | 256 | 320;
   title?: string;
 }): Promise<BackendJob> {
   const res = await fetch(`${BACKEND_BASE}/api/download`, {

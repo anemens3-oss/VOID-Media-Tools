@@ -50,6 +50,7 @@ class DownloadRequest(BaseModel):
     url: str = Field(..., min_length=1, max_length=2048)
     formatId: str | None = None
     audioFormat: Literal["mp3", "m4a", "opus", "wav", "flac"] | None = None
+    audioBitrate: Literal[128, 192, 256, 320] | None = None
     title: str = ""
 
 
@@ -100,6 +101,7 @@ def start_download(body: DownloadRequest, request: Request):
         url=safe_url,
         format_id=body.formatId,
         audio_format=body.audioFormat,
+        audio_bitrate=body.audioBitrate,
         title=body.title,
     )
     return job.public()
