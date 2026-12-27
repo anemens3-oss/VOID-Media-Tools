@@ -32,8 +32,9 @@ ANALYZE_TIMEOUT = 45
 DOWNLOAD_TIMEOUT = 300
 
 PROGRESS_RE = re.compile(
-    r"\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+~?([\d.]+)(\w+)?(?:\s+at\s+([\d.]+)(\w+/s))?(?:\s+ETA\s+([\d:]+))?"
+    r"\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+~?\s*([\d.]+)\s*([KMGTP]?i?B)?(?:\s+at\s+([\d.]+)\s*([KMGTP]?i?B/s))?(?:\s+ETA\s+([\d:]+))?"
 )
+FRAG_RE = re.compile(r"\(frag\s+(\d+)/(\d+)\)")
 
 
 def detect_binary(name: str) -> str | None:
@@ -285,6 +286,7 @@ class JobManager:
 
             if job.audio_format:
                 if job.format_id:
+                    # Prefer selected format; fall back cleanly to bestaudio and convert via FFmpeg if needed
                     cmd += ["-f", f"{job.format_id}/bestaudio/best", "-x", "--audio-format", job.audio_format.lower()]
                 else:
                     cmd += ["-x", "--audio-format", job.audio_format.lower()]
@@ -303,6 +305,7 @@ class JobManager:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True,
+                    bufsize=1,
                 )
                 job.proc = proc
                 assert proc.stdout is not None
@@ -318,13 +321,20 @@ class JobManager:
                     last_line = line
 
                     m = PROGRESS_RE.search(line)
+                    fm = FRAG_RE.search(line)
                     if m:
-                        job.progress = float(m.group(1))
+                        pct = float(m.group(1))
+                        if fm and int(fm.group(2)) > 0:
+                            pct = (int(fm.group(1)) / int(fm.group(2))) * 100.0
+                        job.progress = min(99.9, pct)
                         if m.group(4) and m.group(5):
                             job.speed = f"{m.group(4)} {m.group(5)}"
                         if m.group(6):
                             job.eta = m.group(6)
                         job.stage = "Downloading"
+                    elif fm and int(fm.group(2)) > 0:
+                        job.progress = min(99.9, (int(fm.group(1)) / int(fm.group(2))) * 100.0)
+                        job.stage = f"Downloading ({fm.group(1)}/{fm.group(2)})"
                     elif "[Merger]" in line or "Merging formats" in line:
                         job.status = "merging"
                         job.stage = "Merging video and audio"
