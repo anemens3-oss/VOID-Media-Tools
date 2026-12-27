@@ -4,6 +4,7 @@
  */
 
 const YANDEX_CONTEXT_SRC = 'https://yandex.ru/ads/system/context.js';
+const YANDEX_AP_LOADER_SRC = 'https://yandex.ru/ads/system/ap-loader.js';
 
 interface YaRenderOptions {
   blockId: string;
@@ -63,4 +64,48 @@ export function loadYandexContextScript(): Promise<boolean> {
   });
 
   return loaderPromise;
+}
+
+let apLoaderPromise: Promise<boolean> | null = null;
+
+/**
+ * Загружает официальный скрипт автоматической расстановки РСЯ (`ap-loader.js`)
+ * строго один раз и только после `context.js`. Безопасно обрабатывает AdBlock и сбои сети.
+ */
+export function loadYandexAutoPlacement(placementId: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !placementId) return Promise.resolve(false);
+  if (apLoaderPromise) return apLoaderPromise;
+
+  apLoaderPromise = loadYandexContextScript().then((contextLoaded) => {
+    if (!contextLoaded) {
+      apLoaderPromise = null;
+      return false;
+    }
+
+    return new Promise<boolean>((resolve) => {
+      const existing = document.querySelector<HTMLScriptElement>(`script[src="${YANDEX_AP_LOADER_SRC}"]`);
+      if (existing) {
+        resolve(true);
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = YANDEX_AP_LOADER_SRC;
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-placement-id', placementId);
+      script.addEventListener('load', () => resolve(true), { once: true });
+      script.addEventListener(
+        'error',
+        () => {
+          apLoaderPromise = null;
+          resolve(false);
+        },
+        { once: true },
+      );
+      document.head.appendChild(script);
+    });
+  });
+
+  return apLoaderPromise;
 }

@@ -13,6 +13,14 @@ const env = import.meta.env as Record<string, string | undefined>;
 
 export const YANDEX_ADS_ENABLED: boolean = env.VITE_YANDEX_ADS_ENABLED === 'true';
 
+/**
+ * Автоматическая рекламная расстановка РСЯ (`ap-loader.js`).
+ * Используется совместно с единственным загрузчиком `context.js`.
+ * Отключается при необходимости через `VITE_YANDEX_AUTO_PLACEMENT_ENABLED=false`.
+ */
+export const YANDEX_AUTO_PLACEMENT_ID: string = (env.VITE_YANDEX_AUTO_PLACEMENT_ID ?? '20754527').trim();
+export const YANDEX_AUTO_PLACEMENT_ENABLED: boolean = env.VITE_YANDEX_AUTO_PLACEMENT_ENABLED !== 'false';
+
 /** Идентификатор площадки / клиента в РСЯ (необязательно для context.js, справочно) */
 export const YANDEX_ADS_CLIENT_ID: string = (env.VITE_YANDEX_ADS_CLIENT_ID ?? '').trim();
 

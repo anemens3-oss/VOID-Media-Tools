@@ -6,6 +6,7 @@ import { ImportMediaPage } from '@/pages/ImportMediaPage';
 import { ConsentProvider } from '@/components/ads/ConsentContext';
 import { ConsentBanner } from '@/components/ads/ConsentBanner';
 import { PostDownloadAdOverlay } from '@/components/ads/PostDownloadAdOverlay';
+import { YandexAutoPlacement } from '@/components/ads/YandexAutoPlacement';
 import { SEO_LANDING_PAGES } from '@/data/seoPages';
 
 // Lazy-loaded secondary routes so heavy tools (FFmpeg, lamejs, gifenc, JSZip)
@@ -169,6 +170,7 @@ export function App() {
           </Suspense>
         </Layout>
         <ConsentBanner />
+        <YandexAutoPlacement />
         <PostDownloadAdOverlay />
       </BrowserRouter>
     </ConsentProvider>
