@@ -27,7 +27,10 @@ from .video_upscaler import is_ai_video_upscale_available
 
 ALLOWED_ORIGINS = [
     o.strip()
-    for o in os.environ.get("VOID_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for o in os.environ.get(
+        "VOID_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://void-media-tools.anemens3.workers.dev",
+    ).split(",")
     if o.strip()
 ]
 
