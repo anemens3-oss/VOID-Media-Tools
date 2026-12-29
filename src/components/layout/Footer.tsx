@@ -8,32 +8,32 @@ export function Footer() {
   const { openSettings } = useConsent();
 
   return (
-    <footer className="border-t border-[#1D2129]/80 bg-[#08090B]/65 backdrop-blur-md">
+    <footer className="border-t border-[var(--void-border)] bg-[var(--void-surface)]">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <Link to="/" className="inline-flex">
               <VoidLogo size={24} />
             </Link>
-            <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[#9098A6]">
+            <p className="mt-3.5 max-w-sm text-sm leading-relaxed text-[var(--void-fg-secondary)]">
               {t.footer.desc}
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#1E242E] bg-[#101216] px-3 py-1 text-[11px] text-[#5F6775]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4C8DFF]" />
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--void-border)] bg-[var(--void-surface-muted)] px-3 py-1 text-[11px] text-[var(--void-fg-muted)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--void-accent)]" />
               {t.footer.pill}
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 md:col-span-7">
             <div>
-              <h4 className="text-xs font-medium uppercase tracking-wider text-[#F2F4F7]">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--void-fg)]">
                 {t.footer.tools}
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#9098A6]">
-                <li><Link to="/" className="hover:text-[#F2F4F7] transition-colors">{t.nav.allTools}</Link></li>
-                <li><Link to="/video" className="hover:text-[#F2F4F7] transition-colors">{t.nav.video}</Link></li>
-                <li><Link to="/audio" className="hover:text-[#F2F4F7] transition-colors">{t.nav.audio}</Link></li>
-                <li><Link to="/images" className="hover:text-[#F2F4F7] transition-colors">{t.nav.images}</Link></li>
+              <ul className="mt-3.5 space-y-2 text-sm text-[var(--void-fg-secondary)]">
+                <li><Link to="/" className="hover:text-[var(--void-fg)] transition-colors">{t.nav.allTools}</Link></li>
+                <li><Link to="/video" className="hover:text-[var(--void-fg)] transition-colors">{t.nav.video}</Link></li>
+                <li><Link to="/audio" className="hover:text-[var(--void-fg)] transition-colors">{t.nav.audio}</Link></li>
+                <li><Link to="/images" className="hover:text-[var(--void-fg)] transition-colors">{t.nav.images}</Link></li>
               </ul>
             </div>
 

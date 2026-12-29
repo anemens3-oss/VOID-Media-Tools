@@ -34,10 +34,10 @@ export function VoidLogo({ size = 28, showWordmark = true, className = '' }: Voi
       </svg>
       {showWordmark && (
         <span className="flex items-baseline gap-1.5">
-          <span className="font-[var(--font-display)] text-[17px] font-semibold tracking-[0.14em] text-[#F4F6F8]">
+          <span className="font-[var(--font-display)] text-[17px] font-semibold tracking-[0.14em] text-[var(--void-fg)]">
             VOID
           </span>
-          <span className="hidden sm:inline text-[11px] font-medium tracking-[0.18em] text-[#626B78] uppercase">
+          <span className="hidden sm:inline text-[11px] font-medium tracking-[0.18em] text-[var(--void-fg-muted)] uppercase">
             Media
           </span>
         </span>
