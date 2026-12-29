@@ -59,6 +59,12 @@ export interface BackendJob {
 const rawBase = (import.meta.env.VITE_BACKEND_URL as string | undefined) ?? '';
 export const BACKEND_BASE = rawBase.replace(/\/+$/, '');
 
+export const TURNSTILE_SITE_KEY = ((import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ?? '').trim();
+
+export function isTurnstileConfigured(): boolean {
+  return TURNSTILE_SITE_KEY.length > 0;
+}
+
 export function isBackendConfigured(): boolean {
   return BACKEND_BASE.length > 0;
 }
@@ -74,11 +80,15 @@ export async function checkBackendHealth(signal?: AbortSignal): Promise<BackendH
   }
 }
 
-export async function backendAnalyze(url: string, signal?: AbortSignal): Promise<BackendAnalyzeResult> {
+export async function backendAnalyze(
+  url: string,
+  signal?: AbortSignal,
+  turnstileToken?: string | null,
+): Promise<BackendAnalyzeResult> {
   const res = await fetch(`${BACKEND_BASE}/api/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, turnstileToken: turnstileToken || undefined }),
     signal,
   });
   const data = await res.json().catch(() => ({}));
@@ -94,11 +104,15 @@ export async function backendStartDownload(params: {
   audioFormat?: 'mp3' | 'm4a' | 'opus' | 'wav' | 'flac';
   audioBitrate?: 128 | 192 | 256 | 320;
   title?: string;
+  turnstileToken?: string | null;
 }): Promise<BackendJob> {
   const res = await fetch(`${BACKEND_BASE}/api/download`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
+    body: JSON.stringify({
+      ...params,
+      turnstileToken: params.turnstileToken || undefined,
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

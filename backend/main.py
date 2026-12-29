@@ -38,6 +38,7 @@ DOWNLOAD_RATE_LIMIT = max(1, int(os.environ.get("VOID_DOWNLOAD_LIMIT", "10")))
 JOBS_POLL_LIMIT = max(10, int(os.environ.get("VOID_JOBS_LIMIT", "120")))
 JOBS_ACTION_LIMIT = max(5, int(os.environ.get("VOID_JOBS_ACTION_LIMIT", "30")))
 MAX_REQUEST_BODY_BYTES = max(1024, int(os.environ.get("VOID_MAX_BODY_BYTES", "16384")))  # 16 KB
+VOID_ENV = os.environ.get("VOID_ENV", "").strip().lower()
 TURNSTILE_SECRET = os.environ.get("VOID_TURNSTILE_SECRET", "").strip()
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{12,64}$")
 
@@ -45,7 +46,7 @@ ALLOWED_ORIGINS = [
     o.strip()
     for o in os.environ.get(
         "VOID_CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,https://void-media-tools.anemens3.workers.dev",
+        "http://localhost:5173,http://127.0.0.1:5173,https://void-media-tools.ru,https://www.void-media-tools.ru,https://void-media-tools.anemens3.workers.dev",
     ).split(",")
     if o.strip()
 ]
@@ -92,8 +93,13 @@ async def safe_exception_handler(_request: Request, exc: Exception):
 
 
 def _verify_turnstile(token: str | None, remote_ip: str) -> bool:
-    """Verify Cloudflare Turnstile token server-side when VOID_TURNSTILE_SECRET is set."""
+    """Verify Cloudflare Turnstile token server-side.
+    Fails closed when VOID_ENV=production and VOID_TURNSTILE_SECRET is missing.
+    """
     if not TURNSTILE_SECRET:
+        if VOID_ENV == "production":
+            logger.error("Turnstile secret is missing in production; rejecting request (fail-closed).")
+            return False
         return True
     if not token or len(token) > 2048:
         return False
@@ -131,6 +137,7 @@ def _validate_job_owner(job_id: str, request: Request):
 
 class AnalyzeRequest(BaseModel):
     url: str = Field(..., min_length=1, max_length=2048)
+    turnstileToken: str | None = Field(default=None, max_length=2048)
 
 
 class DownloadRequest(BaseModel):
@@ -170,6 +177,9 @@ def analyze(body: AnalyzeRequest, request: Request):
     ip = _client_ip(request)
     if not limiter.allow("analyze", ip, limit=ANALYZE_RATE_LIMIT):
         raise HTTPException(status_code=429, detail="Слишком много запросов на анализ. Подождите минуту.")
+
+    if not _verify_turnstile(body.turnstileToken, ip):
+        raise HTTPException(status_code=403, detail="Проверка безопасности (Turnstile) не пройдена.")
 
     try:
         safe_url = validate_public_url(body.url)

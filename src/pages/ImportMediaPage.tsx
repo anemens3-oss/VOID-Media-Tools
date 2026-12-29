@@ -25,6 +25,7 @@ import {
   backendJobFileUrl,
   backendStartDownload,
   isBackendConfigured,
+  isTurnstileConfigured,
   type BackendJob,
 } from '@/lib/downloader/backendClient';
 import { clearHistory, loadHistory, saveHistoryEntry } from '@/lib/downloader/history';
@@ -41,6 +42,7 @@ import { useSeo } from '@/lib/seo';
 import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
 import { triggerPostDownloadAd } from '@/components/ads/PostDownloadAdOverlay';
 import { YANDEX_ADS_ANALYSIS_BLOCK_ID } from '@/config/ads';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 
 export function ImportMediaPage({
   embedded = false,
@@ -73,6 +75,8 @@ export function ImportMediaPage({
   const [dlProgress, setDlProgress] = useState<DownloadProgress | null>(null);
   const [backendJob, setBackendJob] = useState<BackendJob | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const analyzeAbortRef = useRef<AbortController | null>(null);
   const downloadAbortRef = useRef<AbortController | null>(null);
@@ -141,7 +145,20 @@ export function ImportMediaPage({
 
       // If optional FastAPI + yt-dlp backend is configured, use it for real platform metadata & formats
       if (isBackendConfigured() && detection.providerId !== 'direct') {
-        const bRes = await backendAnalyze(target, controller.signal);
+        if (isTurnstileConfigured() && !turnstileToken) {
+          setError(
+            lang === 'ru'
+              ? 'Подтвердите проверку безопасности (Turnstile) перед анализом ссылки.'
+              : 'Please complete the security check (Turnstile) before analyzing.',
+          );
+          setAnalyzing(false);
+          return;
+        }
+        const tokenToUse = turnstileToken;
+        if (tokenToUse) setTurnstileToken(null);
+        const bRes = await backendAnalyze(target, controller.signal, tokenToUse).finally(() => {
+          if (isTurnstileConfigured()) setTurnstileResetKey((k) => k + 1);
+        });
         const mappedFormats: MediaFormatOption[] = bRes.formats.map((f) => ({
           id: `backend:${f.id}`,
           label: `${f.qualityLabel} ${f.container}`,
@@ -250,6 +267,17 @@ export function ImportMediaPage({
 
     // Backend yt-dlp job workflow (when format came from POST /api/analyze)
     if (format.id.startsWith('backend:')) {
+      if (isTurnstileConfigured() && !turnstileToken) {
+        setError(
+          lang === 'ru'
+            ? 'Подтвердите проверку безопасности (Turnstile) перед скачиванием.'
+            : 'Please complete the security check (Turnstile) before downloading.',
+        );
+        setDownloadingId(null);
+        return;
+      }
+      const tokenToUse = turnstileToken;
+      if (tokenToUse) setTurnstileToken(null);
       const rawFormatId = format.id.replace(/^backend:/, '');
       const isMp3Option = rawFormatId.startsWith('mp3-');
       const isPinAiVideoOption = rawFormatId.startsWith('pin-vid-ai:');
@@ -276,6 +304,9 @@ export function ImportMediaPage({
                 : undefined,
           audioBitrate: validBitrate,
           title: analysis?.title || 'void-media',
+          turnstileToken: tokenToUse,
+        }).finally(() => {
+          if (isTurnstileConfigured()) setTurnstileResetKey((k) => k + 1);
         });
         setBackendJob(job);
 
@@ -443,6 +474,8 @@ export function ImportMediaPage({
             ? 'Поддерживаются ссылки YouTube, YouTube Music, Pinterest и прямые медиафайлы.'
             : 'Supports YouTube, YouTube Music, Pinterest, and direct media URLs.'}
         </p>
+
+        <TurnstileWidget resetKey={turnstileResetKey} onToken={setTurnstileToken} />
       </form>
 
       {/* Honest Analysis Loading State */}
