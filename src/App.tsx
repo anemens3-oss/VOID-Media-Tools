@@ -131,6 +131,18 @@ export function App() {
               <Route path="/images/batch" element={<BatchImagePage />} />
               <Route path="/images/metadata" element={<ImageMetadataPage />} />
 
+              {/* Priority direct SEO tool routes (land straight in the working tool) */}
+              <Route path="/compress-image" element={<ImageCompressorPage />} />
+              <Route path="/png-to-jpg" element={<ImageConverterPage />} />
+              <Route path="/jpg-to-png" element={<ImageConverterPage />} />
+              <Route path="/webp-to-png" element={<ImageConverterPage />} />
+              <Route path="/png-to-webp" element={<ImageConverterPage />} />
+              <Route path="/resize-image" element={<ImageResizerPage />} />
+              <Route path="/crop-image" element={<ImageCropperPage />} />
+              <Route path="/compress-video" element={<VideoCompressorPage />} />
+              <Route path="/mov-to-mp4" element={<VideoConverterPage />} />
+              <Route path="/mp4-to-webm" element={<VideoConverterPage />} />
+
               {/* Legacy downloader/social routes redirect cleanly to the new home catalog */}
               <Route path="/social" element={<Navigate to="/" replace />} />
               <Route path="/social/*" element={<Navigate to="/" replace />} />
