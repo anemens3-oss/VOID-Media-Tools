@@ -39,38 +39,38 @@ export function ToolWorkspace({
 
   return (
     <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 pt-7 pb-20 sm:pt-10 sm:pb-24">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#5F6775]">
-        <Link to="/" className="hover:text-[#C8D0DB] transition-colors">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[var(--void-fg-muted)]">
+        <Link to="/" className="hover:text-[var(--void-fg)] transition-colors">
           {t.workspace.tools}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <Link to={catMeta.route} className="hover:text-[#C8D0DB] transition-colors">
+        <Link to={catMeta.route} className="hover:text-[var(--void-fg)] transition-colors">
           {catLabel}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <span className="text-[#C8D0DB]">{title}</span>
+        <span className="text-[var(--void-fg-secondary)]">{title}</span>
       </nav>
 
-      <header className="mt-4 flex flex-col gap-3 border-b border-[#1C212A] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mt-4 flex flex-col gap-3 border-b border-[var(--void-border)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           {embedded ? (
-            <h2 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#F2F4F7]">
+            <h2 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--void-fg)]">
               {title}
             </h2>
           ) : (
-            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#F2F4F7]">
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--void-fg)]">
               {title}
             </h1>
           )}
-          <p className="mt-1 text-sm text-[#9098A6]">{description}</p>
+          <p className="mt-1 text-sm text-[var(--void-fg-secondary)]">{description}</p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#5F6775] shrink-0">
-          <span className="rounded-md border border-[#222730] bg-[#0F1115] px-2 py-0.5 font-[var(--font-mono)] text-[10.5px] text-[#9098A6]">
+        <div className="flex items-center gap-3 text-xs text-[var(--void-fg-muted)] shrink-0">
+          <span className="rounded-md border border-[var(--void-border)] bg-[var(--void-surface-muted)] px-2 py-0.5 font-[var(--font-mono)] text-[10.5px] text-[var(--void-fg-secondary)]">
             {badge}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#4C8DFF]" strokeWidth={1.7} />
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--void-accent)]" strokeWidth={1.7} />
             {effectivePrivacy}
           </span>
         </div>

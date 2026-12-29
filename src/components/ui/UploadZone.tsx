@@ -80,8 +80,8 @@ export function UploadZone({
           compact ? 'px-6 py-10' : 'px-6 py-16 sm:py-20'
         } ${
           dragging
-            ? 'border-[#4C8DFF] bg-[#4C8DFF]/[0.06] shadow-[0_0_0_4px_rgba(76,141,255,0.08)]'
-            : 'border-[#2B323E] bg-[#101216] hover:border-[#3A4556] hover:bg-[#12161C]'
+            ? 'border-[var(--void-accent)] bg-[var(--void-accent-soft)] shadow-[0_0_0_4px_rgba(37,99,235,0.12)]'
+            : 'border-[var(--void-border-strong)] bg-[var(--void-surface)] hover:border-[var(--void-accent)]/60 hover:bg-[var(--void-surface-muted)]'
         } ${disabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
       >
         <input
@@ -109,8 +109,8 @@ export function UploadZone({
           <div
             className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-200 ${
               dragging
-                ? 'border-[#4C8DFF]/60 bg-[#4C8DFF]/15 text-[#4C8DFF] -translate-y-1'
-                : 'border-[#252B34] bg-[#151920] text-[#C8D0DB] group-hover:border-[#3A4556] group-hover:text-[#F4F6F8]'
+                ? 'border-[var(--void-accent)]/60 bg-[var(--void-accent-soft)] text-[var(--void-accent)] -translate-y-1'
+                : 'border-[var(--void-border)] bg-[var(--void-surface-muted)] text-[var(--void-fg-secondary)] group-hover:border-[var(--void-border-strong)] group-hover:text-[var(--void-fg)]'
             }`}
           >
             {dragging ? (
@@ -120,19 +120,19 @@ export function UploadZone({
             )}
           </div>
 
-          <h3 className="mt-5 font-[var(--font-display)] text-lg font-medium tracking-[-0.01em] text-[#F4F6F8]">
+          <h3 className="mt-5 font-[var(--font-display)] text-lg font-medium tracking-[-0.01em] text-[var(--void-fg)]">
             {dragging ? t.workspace.dropRelease : effectiveTitle}
           </h3>
-          <p className="mt-1.5 text-sm text-[#969DA8]">{effectiveSubtitle}</p>
+          <p className="mt-1.5 text-sm text-[var(--void-fg-secondary)]">{effectiveSubtitle}</p>
 
           <div className="mt-5">
-            <span className="inline-flex h-8 items-center justify-center rounded-lg border border-[#252B34] bg-[#151920] px-3 text-xs font-medium text-[#F4F6F8] transition-colors group-hover:border-[#343D4B] group-hover:bg-[#1A1F28]">
+            <span className="inline-flex h-8 items-center justify-center rounded-lg border border-[var(--void-border)] bg-[var(--void-surface-muted)] px-3 text-xs font-medium text-[var(--void-fg)] transition-colors group-hover:border-[var(--void-border-strong)]">
               {t.workspace.selectFile}
             </span>
           </div>
 
           {(formatsLabel || maxSizeBytes) && (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#626B78]">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[var(--void-fg-muted)]">
               {formatsLabel && <span>{formatsLabel}</span>}
               {maxSizeBytes && (
                 <span>
