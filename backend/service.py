@@ -17,6 +17,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -52,6 +53,12 @@ FRAG_RE = re.compile(r"\(frag\s+(\d+)/(\d+)\)")
 
 
 def detect_binary(name: str) -> str | None:
+    """Locate a binary in the active Python venv first, then on system PATH."""
+    venv_bin_dir = os.path.dirname(sys.executable)
+    for candidate_name in (name, f"{name}.exe"):
+        candidate = os.path.join(venv_bin_dir, candidate_name)
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
     return shutil.which(name)
 
 
@@ -60,6 +67,30 @@ def _js_runtime_args() -> list[str]:
     if detect_binary("node"):
         return ["--js-runtimes", "node"]
     return []
+
+
+def _cookies_args() -> list[str]:
+    """Optional operator-managed cookies file (set via VOID_YTDLP_COOKIES_FILE outside Git)."""
+    cookies_path = os.environ.get("VOID_YTDLP_COOKIES_FILE", "").strip()
+    if not cookies_path:
+        return []
+    if not os.path.isfile(cookies_path) or not os.access(cookies_path, os.R_OK):
+        return []
+    return ["--cookies", cookies_path]
+
+
+def _classify_ytdlp_error(err_text: str, *, is_pin: bool = False) -> str:
+    lower = err_text.lower()
+    if "sign in to confirm you" in lower or "not a bot" in lower:
+        return (
+            "YouTube временно запрашивает дополнительную проверку (анти-бот защита / ограничение по IP). "
+            "Попробуйте позже или используйте другой источник (например, Pinterest или прямой файл). "
+            "Сайт никогда не запрашивает ваши пароли или cookies."
+        )
+    if is_pin:
+        return "Pinterest временно не предоставил доступ к медиа или этот тип публикации не поддерживается."
+    err_lines = err_text.splitlines()
+    return err_lines[-1] if err_lines else "Не удалось получить информацию о ссылке."
 
 
 def parse_ytdlp_json(stdout: str) -> dict[str, Any]:
@@ -314,7 +345,7 @@ def analyze_url(url: str) -> dict[str, Any]:
     if is_ym and not detect_binary("ffmpeg"):
         raise RuntimeError("Для конвертации YouTube Music в MP3 требуется FFmpeg на сервере.")
 
-    cmd = [ytdlp_bin, "--no-playlist", "--no-warnings", *_js_runtime_args(), "-j", url]
+    cmd = [ytdlp_bin, "--no-playlist", "--no-warnings", *_js_runtime_args(), *_cookies_args(), "-j", url]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=ANALYZE_TIMEOUT)
     if res.returncode != 0:
         err_text = (res.stderr or "").strip()
@@ -324,10 +355,7 @@ def analyze_url(url: str) -> dict[str, Any]:
             if pin_img:
                 return pin_img
             raise ValueError("Это изображение или неподдерживаемый тип пина Pinterest: не удалось получить оригинальный файл.")
-        if is_pin:
-            raise ValueError("Pinterest временно не предоставил доступ к медиа или этот тип публикации не поддерживается.")
-        err_lines = err_text.splitlines()
-        raise ValueError(err_lines[-1] if err_lines else "Не удалось получить информацию о ссылке.")
+        raise ValueError(_classify_ytdlp_error(err_text, is_pin=is_pin))
 
     info = parse_ytdlp_json(res.stdout)
     if is_ym:
@@ -651,6 +679,7 @@ class JobManager:
                         "--max-filesize",
                         str(MAX_FILESIZE_BYTES),
                         *_js_runtime_args(),
+                        *_cookies_args(),
                         "-f",
                         f"{raw_fmt_id}+bestaudio[ext=m4a]/{raw_fmt_id}+bestaudio/{raw_fmt_id}/best",
                         "--merge-output-format",
@@ -728,6 +757,7 @@ class JobManager:
                 "--max-filesize",
                 str(MAX_FILESIZE_BYTES),
                 *_js_runtime_args(),
+                *_cookies_args(),
                 "-o",
                 out_tpl,
             ]
