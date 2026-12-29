@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /tmp_jobs/
 
-Sitemap: https://void-media-tools.anemens3.workers.dev/sitemap.xml
+Sitemap: https://void-media-tools.ru/sitemap.xml
