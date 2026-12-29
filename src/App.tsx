@@ -1,8 +1,7 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { HomePage } from '@/pages/HomePage';
-import { ImportMediaPage } from '@/pages/ImportMediaPage';
 import { ConsentProvider } from '@/components/ads/ConsentContext';
 import { ConsentBanner } from '@/components/ads/ConsentBanner';
 import { PostDownloadAdOverlay } from '@/components/ads/PostDownloadAdOverlay';
@@ -38,9 +37,6 @@ const ImageCropperPage = lazy(() =>
 );
 const ThumbnailExtractorPage = lazy(() =>
   import('@/pages/tools/ThumbnailExtractorPage').then((m) => ({ default: m.ThumbnailExtractorPage })),
-);
-const ImageDownloaderPage = lazy(() =>
-  import('@/pages/tools/ImageDownloaderPage').then((m) => ({ default: m.ImageDownloaderPage })),
 );
 const BatchImagePage = lazy(() =>
   import('@/pages/tools/BatchImagePage').then((m) => ({ default: m.BatchImagePage })),
@@ -82,13 +78,6 @@ const VideoTrimmerPage = lazy(() =>
 const VideoMetadataPage = lazy(() =>
   import('@/pages/tools/VideoMetadataPage').then((m) => ({ default: m.VideoMetadataPage })),
 );
-const VideoDownloaderPage = lazy(() =>
-  import('@/pages/tools/VideoDownloaderPage').then((m) => ({ default: m.VideoDownloaderPage })),
-);
-
-// Supported Services & Import
-const SocialHubPage = lazy(() => import('@/pages/social/SocialHubPage').then((m) => ({ default: m.SocialHubPage })));
-const PlatformPage = lazy(() => import('@/pages/social/PlatformPage').then((m) => ({ default: m.PlatformPage })));
 
 function RouteFallback() {
   return (
@@ -122,8 +111,8 @@ export function App() {
               <Route path="/video/to-gif" element={<VideoToGifPage />} />
               <Route path="/video/trimmer" element={<VideoTrimmerPage />} />
               <Route path="/video/metadata" element={<VideoMetadataPage />} />
-              <Route path="/video/downloader" element={<VideoDownloaderPage />} />
-              <Route path="/import" element={<ImportMediaPage />} />
+              <Route path="/video/downloader" element={<Navigate to="/" replace />} />
+              <Route path="/import" element={<Navigate to="/" replace />} />
 
               {/* Audio tools */}
               <Route path="/audio/converter" element={<AudioConverterPage />} />
@@ -138,15 +127,13 @@ export function App() {
               <Route path="/images/resizer" element={<ImageResizerPage />} />
               <Route path="/images/cropper" element={<ImageCropperPage />} />
               <Route path="/images/thumbnail-extractor" element={<ThumbnailExtractorPage />} />
-              <Route path="/images/downloader" element={<ImageDownloaderPage />} />
+              <Route path="/images/downloader" element={<Navigate to="/" replace />} />
               <Route path="/images/batch" element={<BatchImagePage />} />
               <Route path="/images/metadata" element={<ImageMetadataPage />} />
 
-              {/* Supported platforms: YouTube, YouTube Music, Pinterest */}
-              <Route path="/social" element={<SocialHubPage />} />
-              <Route path="/social/youtube" element={<PlatformPage platformId="youtube" />} />
-              <Route path="/social/youtube-music" element={<PlatformPage platformId="youtube-music" />} />
-              <Route path="/social/pinterest" element={<PlatformPage platformId="pinterest" />} />
+              {/* Legacy downloader/social routes redirect cleanly to the new home catalog */}
+              <Route path="/social" element={<Navigate to="/" replace />} />
+              <Route path="/social/*" element={<Navigate to="/" replace />} />
 
               {/* Dedicated SEO landing pages with real working tools */}
               {SEO_LANDING_PAGES.map((cfg) => (

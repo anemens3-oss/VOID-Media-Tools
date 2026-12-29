@@ -1,35 +1,122 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, HardDrive, Lock, UserX } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Film,
+  Image as ImageIcon,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
 import { TOOLS, type ToolCategory } from '@/data/tools';
-import { PLATFORMS } from '@/data/platforms';
 import { useI18n } from '@/i18n/I18nContext';
 import { TOOL_TRANSLATIONS } from '@/i18n/translations';
-import { ToolCard } from '@/components/ui/ToolCard';
-import { SearchInput } from '@/components/ui/SearchInput';
-import { PlatformIcon } from '@/components/ui/PlatformIcon';
-import { ImportMediaPage } from '@/pages/ImportMediaPage';
 import { YandexAdBlock } from '@/components/ads/YandexAdBlock';
 import { YANDEX_ADS_HOME_BLOCK_ID } from '@/config/ads';
 import { useSeo, getCanonicalOrigin } from '@/lib/seo';
 
 type FilterValue = 'all' | ToolCategory;
 
-export function HomePage() {
-  const { lang, t } = useI18n();
+const POPULAR_TOOLS = [
+  {
+    to: '/images/converter',
+    icon: RefreshCw,
+    titleRu: 'PNG в JPG',
+    titleEn: 'PNG to JPG',
+    descRu: 'Быстрая конвертация с настройкой качества.',
+    descEn: 'Convert PNG images to JPG with quality control.',
+    badge: 'PNG → JPG',
+  },
+  {
+    to: '/images/converter',
+    icon: ImageIcon,
+    titleRu: 'JPG в PNG',
+    titleEn: 'JPG to PNG',
+    descRu: 'Преобразование фото в формат без потерь.',
+    descEn: 'Convert JPG photos to lossless PNG.',
+    badge: 'JPG → PNG',
+  },
+  {
+    to: '/images/converter',
+    icon: Sparkles,
+    titleRu: 'WEBP в PNG',
+    titleEn: 'WEBP to PNG',
+    descRu: 'Откройте и сохраните WEBP как PNG.',
+    descEn: 'Turn WEBP graphics into universal PNG.',
+    badge: 'WEBP → PNG',
+  },
+  {
+    to: '/images/compressor',
+    icon: Minimize2,
+    titleRu: 'Сжать изображение',
+    titleEn: 'Compress Image',
+    descRu: 'Уменьшите вес фото прямо в браузере.',
+    descEn: 'Reduce file size right in your browser.',
+    badge: 'JPG / WEBP',
+  },
+  {
+    to: '/images/resizer',
+    icon: Maximize2,
+    titleRu: 'Изменить размер',
+    titleEn: 'Resize Image',
+    descRu: 'Точные пиксели и сохранение пропорций.',
+    descEn: 'Set exact dimensions with aspect lock.',
+    badge: 'WIDTH × HEIGHT',
+  },
+  {
+    to: '/video/converter',
+    icon: Film,
+    titleRu: 'MP4 в WEBM',
+    titleEn: 'MP4 to WEBM',
+    descRu: 'Лёгкий видеоформат для веба.',
+    descEn: 'Optimize MP4 video for web playback.',
+    badge: 'MP4 → WEBM',
+  },
+  {
+    to: '/video/converter',
+    icon: RefreshCw,
+    titleRu: 'MOV в MP4',
+    titleEn: 'MOV to MP4',
+    descRu: 'Совместимое видео для всех устройств.',
+    descEn: 'Convert iPhone MOV clips to MP4.',
+    badge: 'MOV → MP4',
+  },
+  {
+    to: '/video/compressor',
+    icon: Minimize2,
+    titleRu: 'Сжать видео',
+    titleEn: 'Compress Video',
+    descRu: 'Уменьшите размер ролика перед отправкой.',
+    descEn: 'Shrink video size for easy sharing.',
+    badge: 'MP4 / WEBM',
+  },
+];
 
+export function HomePage() {
+  const { lang } = useI18n();
   const origin = getCanonicalOrigin();
+
   useSeo({
-    title: 'VOID Media Tools — Скачивайте медиа без лишних действий',
+    title:
+      lang === 'ru'
+        ? 'VOID Media Tools — Все инструменты для изображений и видео'
+        : 'VOID Media Tools — All Tools for Your Images and Videos',
     description:
-      'Видео, музыка и изображения из YouTube, YouTube Music и Pinterest в доступном оригинальном качестве.',
+      lang === 'ru'
+        ? 'Конвертируйте, сжимайте и редактируйте изображения и видео прямо в браузере. Быстро, просто и без регистрации.'
+        : 'Convert, compress, and edit images and videos directly in your browser. Fast, simple, and no account required.',
     canonicalPath: '/',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'VOID Media Tools',
       url: `${origin}/`,
-      inLanguage: 'ru',
+      inLanguage: lang,
     },
   });
 
@@ -37,15 +124,16 @@ export function HomePage() {
   const [filter, setFilter] = useState<FilterValue>('all');
 
   const filters: Array<{ value: FilterValue; label: string }> = [
-    { value: 'all', label: t.home.filterAll },
-    { value: 'video', label: t.home.filterVideo },
-    { value: 'audio', label: t.home.filterAudio },
-    { value: 'images', label: t.home.filterImages },
+    { value: 'all', label: lang === 'ru' ? 'Все инструменты' : 'All Tools' },
+    { value: 'images', label: lang === 'ru' ? 'Изображения' : 'Images' },
+    { value: 'video', label: lang === 'ru' ? 'Видео' : 'Video' },
+    { value: 'audio', label: lang === 'ru' ? 'Аудио' : 'Audio' },
   ];
 
   const filteredTools = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TOOLS.filter((tool) => {
+      if (tool.id === 'video-downloader' || tool.id === 'image-downloader') return false;
       const matchesCat = filter === 'all' || tool.category === filter;
       if (!matchesCat) return false;
       if (!q) return true;
@@ -54,7 +142,6 @@ export function HomePage() {
         tool.name.toLowerCase().includes(q) ||
         tool.description.toLowerCase().includes(q) ||
         tool.category.toLowerCase().includes(q) ||
-        tool.flowLabel.toLowerCase().includes(q) ||
         (ru?.name.toLowerCase().includes(q) ?? false) ||
         (ru?.description.toLowerCase().includes(q) ?? false) ||
         tool.formats.some((f) => f.toLowerCase().includes(q)) ||
@@ -64,161 +151,230 @@ export function HomePage() {
   }, [query, filter]);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 space-y-16">
-      {/* PRIMARY UNIFIED DOWNLOADER BLOCK */}
-      <section className="mx-auto max-w-[760px] space-y-6">
-        <ImportMediaPage
-          embedded
-          isMainHeading
-          customTitle={
-            lang === 'ru'
-              ? 'Скачивайте медиа без лишних действий'
-              : 'Download media without extra steps'
-          }
-          customSubtitle={
-            lang === 'ru'
-              ? 'Видео, музыка и изображения в доступном оригинальном качестве.'
-              : 'Video, music, and images in the best available original quality.'
-          }
-          customPlaceholder={
-            lang === 'ru'
-              ? 'Вставьте ссылку на YouTube, YouTube Music или Pinterest...'
-              : 'Paste YouTube, YouTube Music, or Pinterest URL...'
-          }
-        />
+    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-12 pb-20 space-y-16">
+      {/* HERO */}
+      <section className="mx-auto max-w-[760px] text-center space-y-6 animate-void-fade-up">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--void-border)] bg-[var(--void-surface)] px-3 py-1 text-xs font-medium text-[var(--void-fg-secondary)] shadow-xs">
+          <Zap className="h-3.5 w-3.5 text-[var(--void-accent)]" />
+          <span>
+            {lang === 'ru' ? 'Онлайн-инструменты без регистрации' : 'Online tools with no signup'}
+          </span>
+        </div>
 
-        {/* Supported 3 services strip */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          {PLATFORMS.map((platform) => (
-            <Link
-              key={platform.id}
-              to={platform.route}
-              className="inline-flex items-center gap-2 rounded-full border border-[#222730] bg-[#101216] px-3.5 py-1.5 text-xs font-medium text-[#C8D0DB] transition-colors hover:border-[#3A4352] hover:text-[#F4F6F8]"
-            >
-              <PlatformIcon id={platform.id} className="h-3.5 w-3.5 text-[#4C8DFF]" />
-              <span>{platform.name}</span>
-            </Link>
-          ))}
+        <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[var(--void-fg)] leading-[1.12]">
+          {lang === 'ru'
+            ? 'Все инструменты для ваших медиафайлов'
+            : 'All tools for your media files'}
+        </h1>
+
+        <p className="mx-auto max-w-[600px] text-base sm:text-lg text-[var(--void-fg-secondary)] leading-relaxed">
+          {lang === 'ru'
+            ? 'Конвертируйте, сжимайте и редактируйте изображения и видео прямо в браузере. Быстро, просто и без лишних действий.'
+            : 'Convert, compress, and edit images and videos directly in your browser. Fast, simple, and hassle-free.'}
+        </p>
+
+        {/* Search + CTA */}
+        <div className="mx-auto flex max-w-[560px] flex-col sm:flex-row gap-2.5 pt-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--void-fg-muted)]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                lang === 'ru'
+                  ? 'Найти инструмент (PNG, JPG, MP4, сжатие...)'
+                  : 'Search tools (PNG, JPG, MP4, compress...)'
+              }
+              className="h-11 w-full rounded-xl border border-[var(--void-border)] bg-[var(--void-surface)] pl-10 pr-4 text-sm text-[var(--void-fg)] placeholder:text-[var(--void-fg-muted)] shadow-xs focus:border-[var(--void-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--void-accent)]/20"
+            />
+          </div>
+          <a
+            href="#catalog"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--void-accent)] px-5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[var(--void-accent-hover)] shrink-0"
+          >
+            <span>{lang === 'ru' ? 'Выбрать инструмент' : 'Browse tools'}</span>
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+
+        {/* Honest feature pills */}
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs text-[var(--void-fg-secondary)]">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--void-accent)]" />
+            {lang === 'ru' ? 'Локальная обработка в браузере' : 'Local browser processing'}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--void-accent)]" />
+            {lang === 'ru' ? 'Популярные форматы фото и видео' : 'Popular image & video formats'}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--void-accent)]" />
+            {lang === 'ru' ? 'Бесплатно и без аккаунта' : 'Free, no account required'}
+          </span>
         </div>
       </section>
 
-      {/* LOCAL TOOLS SUITE */}
-      <section className="border-t border-[#1A1E26] pt-12 space-y-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      {/* POPULAR TOOLS */}
+      <section className="space-y-5">
+        <div className="flex items-end justify-between">
           <div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#F4F6F8]">
-              {lang === 'ru' ? 'Локальные инструменты обработки' : 'Local media tools'}
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--void-fg)]">
+              {lang === 'ru' ? 'Популярные инструменты' : 'Popular tools'}
             </h2>
-            <p className="mt-1 text-sm text-[#9098A6]">
+            <p className="mt-1 text-sm text-[var(--void-fg-secondary)]">
               {lang === 'ru'
-                ? 'Конвертация, сжатие, обрезка и пакетная обработка прямо в браузере.'
-                : 'Convert, compress, trim, and batch process files right in your browser.'}
+                ? 'Самые востребованные операции с изображениями и видео.'
+                : 'Most used image and video workflows.'}
             </p>
-          </div>
-
-          <div className="w-full lg:max-w-sm">
-            <SearchInput
-              value={query}
-              onChange={setQuery}
-              placeholder={lang === 'ru' ? 'Поиск инструментов...' : 'Search tools...'}
-              shortcutHint="⌘K"
-            />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-b border-[#1D2129]">
-          <div className="flex items-center gap-3.5 sm:gap-5 overflow-x-auto" role="tablist" aria-label="Фильтр инструментов">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {POPULAR_TOOLS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.titleEn}
+                to={item.to}
+                className="group flex flex-col justify-between rounded-xl border border-[var(--void-border)] bg-[var(--void-surface)] p-4 shadow-xs transition-all hover:border-[var(--void-accent)]/40 hover:shadow-md"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--void-accent-soft)] text-[var(--void-accent)]">
+                      <Icon className="h-4.5 w-4.5" />
+                    </div>
+                    <span className="rounded-md bg-[var(--void-surface-muted)] px-2 py-0.5 font-[var(--font-mono)] text-[10px] font-medium text-[var(--void-fg-muted)]">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[var(--void-fg)] group-hover:text-[var(--void-accent)] transition-colors">
+                      {lang === 'ru' ? item.titleRu : item.titleEn}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--void-fg-secondary)]">
+                      {lang === 'ru' ? item.descRu : item.descEn}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <YandexAdBlock blockId={YANDEX_ADS_HOME_BLOCK_ID} minHeight={90} />
+
+      {/* FULL CATALOG */}
+      <section id="catalog" className="scroll-mt-20 space-y-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--void-fg)]">
+              {lang === 'ru' ? 'Каталог инструментов' : 'All tools catalog'}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--void-fg-secondary)]">
+              {lang === 'ru'
+                ? `Показано инструментов: ${filteredTools.length}`
+                : `Showing ${filteredTools.length} tools`}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
             {filters.map((f) => {
               const active = filter === f.value;
               return (
                 <button
                   key={f.value}
-                  role="tab"
                   type="button"
-                  aria-selected={active}
                   onClick={() => setFilter(f.value)}
-                  className={`relative pb-3 text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                    active ? 'text-[#F4F6F8]' : 'text-[#9098A6] hover:text-[#F4F6F8]'
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--void-accent)] text-white'
+                      : 'border border-[var(--void-border)] bg-[var(--void-surface)] text-[var(--void-fg-secondary)] hover:text-[var(--void-fg)]'
                   }`}
                 >
                   {f.label}
-                  {active && <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#4C8DFF]" />}
                 </button>
               );
             })}
           </div>
-          <span className="hidden sm:inline pb-3 font-[var(--font-mono)] text-[11px] text-[#5F6775] shrink-0">
-            {filteredTools.length} {filteredTools.length === 1 ? t.home.toolSingular : t.home.toolPlural}
-          </span>
         </div>
 
-        {filteredTools.length === 0 ? (
-          <div className="rounded-xl border border-[#222730] bg-[#101216] py-12 text-center px-4">
-            <p className="text-sm font-medium text-[#F4F6F8]">
-              {t.home.noResults} «{query}».
-            </p>
-            <p className="mt-1.5 text-xs text-[#9098A6]">{t.home.noResultsHint}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* SUPPORTED SERVICES SUMMARY */}
-      <YandexAdBlock blockId={YANDEX_ADS_HOME_BLOCK_ID} minHeight={100} />
-
-      <section className="border-t border-[#1A1E26] pt-10">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {PLATFORMS.map((platform) => (
-            <Link
-              key={platform.id}
-              to={platform.route}
-              className="group flex flex-col justify-between rounded-xl border border-[#222730] bg-[#101216] p-4 transition-colors hover:border-[#374050] hover:bg-[#171A20]"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <PlatformIcon id={platform.id} className="h-4 w-4 text-[#4C8DFF]" />
-                  <span className="text-sm font-medium text-[#F4F6F8]">{platform.name}</span>
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredTools.map((tool) => {
+            const ru = TOOL_TRANSLATIONS[tool.id];
+            const name = lang === 'ru' && ru ? ru.name : tool.name;
+            const desc = lang === 'ru' && ru ? ru.description : tool.description;
+            return (
+              <Link
+                key={tool.id}
+                to={tool.route}
+                className="group flex flex-col justify-between rounded-xl border border-[var(--void-border)] bg-[var(--void-surface)] p-4 shadow-xs transition-all hover:border-[var(--void-accent)]/40 hover:shadow-md"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[15px] font-semibold text-[var(--void-fg)] group-hover:text-[var(--void-accent)] transition-colors">
+                      {name}
+                    </h3>
+                    <span className="shrink-0 rounded-md bg-[var(--void-surface-muted)] px-2 py-0.5 font-[var(--font-mono)] text-[10px] text-[var(--void-fg-muted)]">
+                      {tool.category}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--void-fg-secondary)]">
+                    {desc}
+                  </p>
                 </div>
-                <ArrowRight className="h-3.5 w-3.5 text-[#5F6775] group-hover:translate-x-0.5 group-hover:text-[#F4F6F8] transition-all" />
-              </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-[#9098A6]">
-                {platform.shortSummary}
-              </p>
-              <span className="mt-3 font-[var(--font-mono)] text-[10.5px] text-[#5F6775]">
-                {platform.statusLabel}
-              </span>
-            </Link>
-          ))}
+                <div className="mt-3 flex items-center justify-between text-xs font-medium text-[var(--void-accent)]">
+                  <span>{lang === 'ru' ? 'Открыть инструмент' : 'Open tool'}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* PRIVACY STRIP */}
-      <section className="grid grid-cols-1 gap-6 border-t border-[#1A1E26] pt-8 sm:grid-cols-3 text-xs">
-        <div className="flex items-start gap-3">
-          <UserX className="h-4 w-4 text-[#4C8DFF] shrink-0 mt-0.5" strokeWidth={1.7} />
-          <div>
-            <p className="font-medium text-[#F4F6F8]">{t.home.privacy1Title}</p>
-            <p className="mt-0.5 text-[#9098A6]">{t.home.privacy1Desc}</p>
-          </div>
-        </div>
-        <div className="flex items-start gap-3">
-          <HardDrive className="h-4 w-4 text-[#4C8DFF] shrink-0 mt-0.5" strokeWidth={1.7} />
-          <div>
-            <p className="font-medium text-[#F4F6F8]">{t.home.privacy2Title}</p>
-            <p className="mt-0.5 text-[#9098A6]">{t.home.privacy2Desc}</p>
-          </div>
-        </div>
-        <div className="flex items-start gap-3">
-          <Lock className="h-4 w-4 text-[#4C8DFF] shrink-0 mt-0.5" strokeWidth={1.7} />
-          <div>
-            <p className="font-medium text-[#F4F6F8]">{t.home.privacy3Title}</p>
-            <p className="mt-0.5 text-[#9098A6]">{t.home.privacy3Desc}</p>
-          </div>
+      {/* HOW IT WORKS */}
+      <section className="rounded-2xl border border-[var(--void-border)] bg-[var(--void-surface)] p-6 sm:p-8 space-y-6">
+        <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--void-fg)]">
+          {lang === 'ru' ? 'Как работает VOID Media Tools' : 'How VOID Media Tools works'}
+        </h2>
+        <div className="grid gap-6 sm:grid-cols-3">
+          {[
+            {
+              step: '01',
+              titleRu: 'Выберите файл',
+              titleEn: 'Choose a file',
+              descRu: 'Перетащите изображение, видео или аудио с вашего устройства.',
+              descEn: 'Drag and drop an image, video, or audio file from your device.',
+            },
+            {
+              step: '02',
+              titleRu: 'Настройте результат',
+              titleEn: 'Adjust settings',
+              descRu: 'Укажите нужный формат, качество, разрешение или отрезок.',
+              descEn: 'Pick output format, quality, dimensions, or clip range.',
+            },
+            {
+              step: '03',
+              titleRu: 'Скачайте готовый файл',
+              titleEn: 'Download the result',
+              descRu: 'Сохраните результат за секунды без регистрации и водяных знаков.',
+              descEn: 'Save your processed file in seconds with no watermarks.',
+            },
+          ].map((s) => (
+            <div key={s.step} className="space-y-2">
+              <span className="font-[var(--font-mono)] text-xs font-semibold text-[var(--void-accent)]">
+                {s.step}
+              </span>
+              <h3 className="text-sm font-semibold text-[var(--void-fg)]">
+                {lang === 'ru' ? s.titleRu : s.titleEn}
+              </h3>
+              <p className="text-xs leading-relaxed text-[var(--void-fg-secondary)]">
+                {lang === 'ru' ? s.descRu : s.descEn}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
     </div>
