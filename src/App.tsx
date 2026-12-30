@@ -133,10 +133,50 @@ export function App() {
 
               {/* Priority direct SEO tool routes (land straight in the working tool) */}
               <Route path="/compress-image" element={<ImageCompressorPage />} />
-              <Route path="/png-to-jpg" element={<ImageConverterPage />} />
-              <Route path="/jpg-to-png" element={<ImageConverterPage />} />
-              <Route path="/webp-to-png" element={<ImageConverterPage />} />
-              <Route path="/png-to-webp" element={<ImageConverterPage />} />
+              <Route
+                path="/png-to-jpg"
+                element={
+                  <ImageConverterPage
+                    defaultFormat="jpeg"
+                    canonicalPath="/png-to-jpg"
+                    seoTitle="PNG в JPG онлайн — конвертер изображений бесплатно | VOID Media Tools"
+                    seoDescription="Бесплатно конвертируйте PNG в JPG (JPEG) онлайн прямо в браузере. Настройте качество, цвет фона для прозрачности и скачайте готовый файл."
+                  />
+                }
+              />
+              <Route
+                path="/jpg-to-png"
+                element={
+                  <ImageConverterPage
+                    defaultFormat="png"
+                    canonicalPath="/jpg-to-png"
+                    seoTitle="JPG в PNG онлайн — конвертер изображений | VOID Media Tools"
+                    seoDescription="Конвертируйте JPG в PNG онлайн без потери качества прямо в браузере. Быстро, бесплатно и без отправки файлов на сервер."
+                  />
+                }
+              />
+              <Route
+                path="/webp-to-png"
+                element={
+                  <ImageConverterPage
+                    defaultFormat="png"
+                    canonicalPath="/webp-to-png"
+                    seoTitle="WEBP в PNG онлайн — конвертер изображений | VOID Media Tools"
+                    seoDescription="Переведите WEBP в привычный PNG онлайн прямо в браузере. Сохранение чёткости, без регистрации и без загрузки на сервер."
+                  />
+                }
+              />
+              <Route
+                path="/png-to-webp"
+                element={
+                  <ImageConverterPage
+                    defaultFormat="webp"
+                    canonicalPath="/png-to-webp"
+                    seoTitle="PNG в WEBP онлайн — оптимизация для сайтов | VOID Media Tools"
+                    seoDescription="Конвертируйте PNG в лёгкий формат WEBP онлайн с настройкой качества прямо в браузере."
+                  />
+                }
+              />
               <Route path="/resize-image" element={<ImageResizerPage />} />
               <Route path="/crop-image" element={<ImageCropperPage />} />
               <Route path="/compress-video" element={<VideoCompressorPage />} />

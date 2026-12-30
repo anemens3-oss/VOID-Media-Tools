@@ -17,17 +17,29 @@ import {
 } from '@/lib/imageEngine';
 import { useSeo } from '@/lib/seo';
 
-export function ImageConverterPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function ImageConverterPage({
+  embedded = false,
+  defaultFormat = 'webp',
+  seoTitle = 'Конвертер изображений онлайн — PNG, JPG, WebP, AVIF',
+  seoDescription = 'Конвертируйте изображения между PNG, JPG, WebP и AVIF локально внутри браузера без отправки файлов на сервер.',
+  canonicalPath = '/images/converter',
+}: {
+  embedded?: boolean;
+  defaultFormat?: ImageFormat;
+  seoTitle?: string;
+  seoDescription?: string;
+  canonicalPath?: string;
+} = {}) {
   useSeo({
-    title: 'Конвертер изображений онлайн — PNG, JPG, WebP, AVIF',
-    description: 'Конвертируйте изображения между PNG, JPG, WebP и AVIF локально внутри браузера без отправки файлов на сервер.',
-    canonicalPath: '/images/converter',
+    title: seoTitle,
+    description: seoDescription,
+    canonicalPath,
   });
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dims, setDims] = useState<{ width: number; height: number } | null>(null);
-  const [format, setFormat] = useState<ImageFormat>('webp');
+  const [format, setFormat] = useState<ImageFormat>(defaultFormat);
   const [quality, setQuality] = useState(86);
   const [bgColor, setBgColor] = useState('#08090B');
   const [avifSupported, setAvifSupported] = useState(true);
