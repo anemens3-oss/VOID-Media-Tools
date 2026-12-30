@@ -9,7 +9,7 @@ export interface SeoOptions {
 }
 
 const DEFAULT_ORIGIN = (
-  (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://void-media-tools.anemens3.workers.dev'
+  (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://void-media-tools.ru'
 ).replace(/\/+$/, '');
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
