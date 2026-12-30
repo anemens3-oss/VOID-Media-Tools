@@ -17,15 +17,27 @@ import {
 } from '@/lib/imageEngine';
 import { useSeo } from '@/lib/seo';
 
+function detectImageFormat(file: File): ImageFormat | null {
+  const mime = file.type.toLowerCase();
+  const ext = file.name.toLowerCase().split('.').pop() ?? '';
+  if (mime === 'image/png' || ext === 'png') return 'png';
+  if (mime === 'image/jpeg' || mime === 'image/jpg' || ext === 'jpg' || ext === 'jpeg') return 'jpeg';
+  if (mime === 'image/webp' || ext === 'webp') return 'webp';
+  if (mime === 'image/avif' || ext === 'avif') return 'avif';
+  return null;
+}
+
 export function ImageConverterPage({
   embedded = false,
   defaultFormat = 'webp',
+  excludeFormat,
   seoTitle = 'Конвертер изображений онлайн — PNG, JPG, WebP, AVIF',
   seoDescription = 'Конвертируйте изображения между PNG, JPG, WebP и AVIF локально внутри браузера без отправки файлов на сервер.',
   canonicalPath = '/images/converter',
 }: {
   embedded?: boolean;
   defaultFormat?: ImageFormat;
+  excludeFormat?: ImageFormat;
   seoTitle?: string;
   seoDescription?: string;
   canonicalPath?: string;
@@ -41,7 +53,7 @@ export function ImageConverterPage({
   const [dims, setDims] = useState<{ width: number; height: number } | null>(null);
   const [format, setFormat] = useState<ImageFormat>(defaultFormat);
   const [quality, setQuality] = useState(86);
-  const [bgColor, setBgColor] = useState('#08090B');
+  const [bgColor, setBgColor] = useState('#FFFFFF');
   const [avifSupported, setAvifSupported] = useState(true);
   const [webpSupported, setWebpSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +98,13 @@ export function ImageConverterPage({
       setFile(selected);
       setPreviewUrl(info.url);
       setDims({ width: info.width, height: info.height });
+      const detected = excludeFormat ?? detectImageFormat(selected);
+      if (detected && format === detected) {
+        const next: ImageFormat | undefined = (['jpeg', 'png', 'webp', 'avif'] as ImageFormat[]).find(
+          (f) => f !== detected && (f !== 'webp' || webpSupported) && (f !== 'avif' || avifSupported),
+        );
+        if (next) setFormat(next);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to read image file.');
     }
@@ -137,10 +156,16 @@ export function ImageConverterPage({
     setProgress(0);
   };
 
-  const disabledFormats: ImageFormat[] = [
-    ...(!webpSupported ? (['webp'] as ImageFormat[]) : []),
-    ...(!avifSupported ? (['avif'] as ImageFormat[]) : []),
+  const activeExcludedFormat = excludeFormat ?? (file ? detectImageFormat(file) : null);
+  const allFormatOptions: Array<{ value: ImageFormat; label: string; note: string }> = [
+    { value: 'png', label: 'PNG', note: 'Lossless' },
+    { value: 'jpeg', label: 'JPG', note: 'Photo' },
+    { value: 'webp', label: 'WebP', note: webpSupported ? 'Modern' : 'N/A' },
+    { value: 'avif', label: 'AVIF', note: avifSupported ? 'Next-gen' : 'Unsupported' },
   ];
+  const visibleFormatOptions = activeExcludedFormat
+    ? allFormatOptions.filter((opt) => opt.value !== activeExcludedFormat)
+    : allFormatOptions;
 
   return (
     <ToolWorkspace
@@ -216,13 +241,11 @@ export function ImageConverterPage({
                 <FormatSelector<ImageFormat>
                   value={format}
                   onChange={setFormat}
-                  disabledValues={disabledFormats}
-                  options={[
-                    { value: 'png', label: 'PNG', note: 'Lossless' },
-                    { value: 'jpeg', label: 'JPG', note: 'Photo' },
-                    { value: 'webp', label: 'WebP', note: webpSupported ? 'Modern' : 'N/A' },
-                    { value: 'avif', label: 'AVIF', note: avifSupported ? 'Next-gen' : 'Unsupported' },
+                  disabledValues={[
+                    ...(!webpSupported ? (['webp'] as ImageFormat[]) : []),
+                    ...(!avifSupported ? (['avif'] as ImageFormat[]) : []),
                   ]}
+                  options={visibleFormatOptions}
                 />
               </SettingRow>
 

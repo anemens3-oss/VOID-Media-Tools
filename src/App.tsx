@@ -138,6 +138,7 @@ export function App() {
                 element={
                   <ImageConverterPage
                     defaultFormat="jpeg"
+                    excludeFormat="png"
                     canonicalPath="/png-to-jpg"
                     seoTitle="PNG в JPG онлайн — конвертер изображений бесплатно | VOID Media Tools"
                     seoDescription="Бесплатно конвертируйте PNG в JPG (JPEG) онлайн прямо в браузере. Настройте качество, цвет фона для прозрачности и скачайте готовый файл."
@@ -149,6 +150,7 @@ export function App() {
                 element={
                   <ImageConverterPage
                     defaultFormat="png"
+                    excludeFormat="jpeg"
                     canonicalPath="/jpg-to-png"
                     seoTitle="JPG в PNG онлайн — конвертер изображений | VOID Media Tools"
                     seoDescription="Конвертируйте JPG в PNG онлайн без потери качества прямо в браузере. Быстро, бесплатно и без отправки файлов на сервер."
@@ -160,6 +162,7 @@ export function App() {
                 element={
                   <ImageConverterPage
                     defaultFormat="png"
+                    excludeFormat="webp"
                     canonicalPath="/webp-to-png"
                     seoTitle="WEBP в PNG онлайн — конвертер изображений | VOID Media Tools"
                     seoDescription="Переведите WEBP в привычный PNG онлайн прямо в браузере. Сохранение чёткости, без регистрации и без загрузки на сервер."
@@ -171,6 +174,7 @@ export function App() {
                 element={
                   <ImageConverterPage
                     defaultFormat="webp"
+                    excludeFormat="png"
                     canonicalPath="/png-to-webp"
                     seoTitle="PNG в WEBP онлайн — оптимизация для сайтов | VOID Media Tools"
                     seoDescription="Конвертируйте PNG в лёгкий формат WEBP онлайн с настройкой качества прямо в браузере."
