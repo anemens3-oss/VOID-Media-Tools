@@ -38,46 +38,46 @@ export function Footer() {
             </div>
 
             <div>
-              <h4 className="text-xs font-medium uppercase tracking-wider text-[#F2F4F7]">
-                {t.footer.platforms}
+              <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--void-fg)]">
+                {lang === 'ru' ? 'Популярное' : 'Popular'}
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#9098A6]">
-                <li><Link to="/social/youtube" className="hover:text-[#F2F4F7] transition-colors">YouTube</Link></li>
-                <li><Link to="/social/youtube-music" className="hover:text-[#F2F4F7] transition-colors">YouTube Music</Link></li>
-                <li><Link to="/social/pinterest" className="hover:text-[#F2F4F7] transition-colors">Pinterest</Link></li>
-                <li><Link to="/youtube-to-mp3" className="hover:text-[#F2F4F7] transition-colors">YouTube → MP3</Link></li>
-                <li><Link to="/image-upscaler" className="hover:text-[#F2F4F7] transition-colors">AI Upscale</Link></li>
-                <li><Link to="/guides" className="hover:text-[#F2F4F7] transition-colors">{lang === 'ru' ? 'Руководства' : 'Guides'}</Link></li>
+              <ul className="mt-3.5 space-y-2 text-sm text-[var(--void-fg-secondary)]">
+                <li><Link to="/compress-image" className="hover:text-[var(--void-fg)] transition-colors">{lang === 'ru' ? 'Сжать изображение' : 'Compress Image'}</Link></li>
+                <li><Link to="/png-to-jpg" className="hover:text-[var(--void-fg)] transition-colors">PNG → JPG</Link></li>
+                <li><Link to="/jpg-to-png" className="hover:text-[var(--void-fg)] transition-colors">JPG → PNG</Link></li>
+                <li><Link to="/webp-to-png" className="hover:text-[var(--void-fg)] transition-colors">WEBP → PNG</Link></li>
+                <li><Link to="/mov-to-mp4" className="hover:text-[var(--void-fg)] transition-colors">MOV → MP4</Link></li>
+                <li><Link to="/mp4-to-webm" className="hover:text-[var(--void-fg)] transition-colors">MP4 → WEBM</Link></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="text-xs font-medium uppercase tracking-wider text-[#F2F4F7]">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--void-fg)]">
                 {t.footer.company}
               </h4>
-              <ul className="mt-3.5 space-y-2 text-sm text-[#9098A6]">
-                <li><Link to="/about" className="hover:text-[#F2F4F7] transition-colors">{t.nav.about}</Link></li>
-                <li><Link to="/privacy" className="hover:text-[#F2F4F7] transition-colors">{t.footer.privacy}</Link></li>
-                <li><Link to="/cookies" className="hover:text-[#F2F4F7] transition-colors">{lang === 'ru' ? 'Cookies' : 'Cookie Policy'}</Link></li>
+              <ul className="mt-3.5 space-y-2 text-sm text-[var(--void-fg-secondary)]">
+                <li><Link to="/about" className="hover:text-[var(--void-fg)] transition-colors">{t.nav.about}</Link></li>
+                <li><Link to="/privacy" className="hover:text-[var(--void-fg)] transition-colors">{t.footer.privacy}</Link></li>
+                <li><Link to="/cookies" className="hover:text-[var(--void-fg)] transition-colors">{lang === 'ru' ? 'Cookies' : 'Cookie Policy'}</Link></li>
                 <li>
                   <button
                     type="button"
                     onClick={openSettings}
-                    className="hover:text-[#F2F4F7] transition-colors cursor-pointer text-left"
+                    className="hover:text-[var(--void-fg)] transition-colors cursor-pointer text-left"
                   >
                     {lang === 'ru' ? 'Настройки согласия' : 'Consent settings'}
                   </button>
                 </li>
-                <li><Link to="/terms" className="hover:text-[#F2F4F7] transition-colors">{t.footer.terms}</Link></li>
-                <li><Link to="/contact" className="hover:text-[#F2F4F7] transition-colors">{t.footer.contact}</Link></li>
+                <li><Link to="/terms" className="hover:text-[var(--void-fg)] transition-colors">{t.footer.terms}</Link></li>
+                <li><Link to="/contact" className="hover:text-[var(--void-fg)] transition-colors">{t.footer.contact}</Link></li>
               </ul>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-[#1A1E26] pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[#5F6775]">© 2026 VOID Media Tools</p>
-          <p className="text-xs text-[#5F6775]">{t.footer.rights}</p>
+        <div className="mt-10 flex flex-col gap-2 border-t border-[var(--void-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-[var(--void-fg-muted)]">© 2026 VOID Media Tools</p>
+          <p className="text-xs text-[var(--void-fg-muted)]">{t.footer.rights}</p>
         </div>
       </div>
     </footer>
